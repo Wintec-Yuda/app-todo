@@ -1,2 +1,37 @@
 @import 'tailwindcss';
-/* Warna tema disiapkan di sesi 5 (docs/ui-ux.md). */
+
+/*
+ * Warna tema dari docs/ui-ux.md (sama dengan packages/shared/src/colors.ts; dicek oleh test).
+ * Komponen memakai nama warna (bg-background, text-primary, ...), bukan kode warna.
+ * Mode gelap (sesi 14) cukup mengganti nilai variabel di bawah.
+ */
+:root {
+  --background: #F7F8FA;
+  --surface: #FFFFFF;
+  --foreground: #1F2937;
+  --muted: #5B6472;
+  --primary: #3B5BDB;
+  --on-primary: #FFFFFF;
+  --danger: #C93C37;
+  --border: #E5E7EC;
+  --input-border: #8A919E;
+  --disabled: #E9EBF0;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-foreground: var(--foreground);
+  --color-muted: var(--muted);
+  --color-primary: var(--primary);
+  --color-on-primary: var(--on-primary);
+  --color-danger: var(--danger);
+  --color-border: var(--border);
+  --color-input-border: var(--input-border);
+  --color-disabled: var(--disabled);
+}
+
+body {
+  background-color: var(--background);
+  color: var(--foreground);
+}

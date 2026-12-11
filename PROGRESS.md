@@ -1,6 +1,6 @@
 # Progress
 
-Sesi berikutnya: **5**
+Sesi berikutnya: **6**
 
 ## Rilis 1
 
@@ -8,7 +8,7 @@ Sesi berikutnya: **5**
 - [x] 2. BE: register, verifikasi email, Redis, worker
 - [x] 3. BE: login, token, refresh token, logout, lupa password
 - [x] 4. BE: CRUD tugas
-- [ ] 5. Web: akun
+- [x] 5. Web: akun
 - [ ] 6. Web: tugas
 - [ ] 7. Realtime di BE dan web
 - [ ] 8. Mobile: akun
@@ -68,6 +68,20 @@ Sesi 4 (2026-12-11):
 - Tidak ada paket baru; `npm audit` bersih.
 - Di Mac ini `python3` belum bisa dipakai sebelum lisensi Xcode disetujui (`sudo xcodebuild -license`). Untuk skrip kecil pakai `node`.
 
+Sesi 5 (2026-12-11):
+- Layar akun web: `/login`, `/register`, `/verify`, `/forgot-password`, `/reset-code`, `/new-password` (route group `(auth)`). Isi layar ada di `apps/web/src/screens/`, `page.tsx` hanya membungkusnya. `/` dialihkan ke `/tasks`.
+- `/tasks` baru berisi pemeriksaan sesi (memanggil `GET /v1/tasks`), judul, dan menu Pengaturan > Keluar. Sesi 6 mengisi daftar tugas di `screens/tasks.tsx` dan bisa memakai hasil `api.listTasks()` yang sudah dipanggil di sana.
+- Klien API: `apps/web/src/lib/api.ts`. Semua request `credentials: 'include'` (cookie dari API; web tidak memegang token). Request yang perlu token lewat `authed()`: 401 -> satu kali `/auth/refresh` (dipakai bersama kalau bersamaan) -> ulang; masih 401 -> `SessionExpiredError` -> layar membawa user ke `/login`. Sesi 6 tinggal menambah endpoint tugas ke objek `api`.
+- Data antarlayar akun (email, password, resetToken) disimpan di memori lewat `AuthFlowProvider` di `(auth)/layout.tsx`, tidak di storage. Kalau halaman Verifikasi, Kode reset, atau Password baru dimuat ulang, user dikembalikan ke awal alur.
+- `packages/shared` sekarang berisi skema Zod (pesan error berupa kunci terjemahan, misalnya `validation.passwordMin`), warna tema (`colors.ts`), dan teks `i18n/id.json` serta `en.json`. Mobile (sesi 8) memakai yang sama. Shared punya test sendiri (`npm test -w @app-todo/shared`), termasuk cek kunci id dan en sama.
+- Warna web: CSS variable di `globals.css` dengan nama Tailwind `bg-background`, `bg-surface`, `text-foreground`, `text-muted`, `bg-primary`, `text-on-primary`, `text-danger`, `border-border`, `border-input-border`, `bg-disabled`. Test memastikan nilainya sama dengan `colors.ts`.
+- i18n: `next-intl` tanpa routing, bahasa tetap `id` di `src/i18n/request.ts`; klien API mengirim `Accept-Language: id`. Sesi 14 tinggal memilih bahasa di sana.
+- Komponen: `Button`, `TextField`, `PasswordField`, `CodeField`, `FormError`, `FormNotice` (`components/fields.tsx`), ikon SVG sendiri di `components/icons.tsx`.
+- Test web: Vitest + Testing Library + jsdom (`npm test -w @app-todo/web`, 47 test, tanpa service). Router Next ditiru di `src/test/setup.ts`; `renderScreen(ui, flow)` di `src/test/render.tsx`. Actions sekarang juga menjalankan test shared dan web. Playwright belum dipasang (sesi 6).
+- Web harus mencantumkan `"@app-todo/shared": "*"` di dependencies, karena `npm ci -w @app-todo/web` di Dockerfile hanya menautkan workspace yang dideklarasikan.
+- Paket baru: next-intl, react-hook-form, zod 4, @hookform/resolvers, vitest 4, @testing-library/*, jsdom. Install script `@parcel/watcher` (dari next-intl) dan `@swc/core` ditolak di `allowScripts`; keduanya memakai paket biner per platform. `npm audit` bersih.
+- Dicek manual lewat Docker (web di-build ulang): daftar, kode dari Mailpit, masuk ke `/tasks`, muat ulang tetap masuk, Keluar, `/tasks` kembali ke Login, lupa password, kode reset, password baru, password lama ditolak, password baru diterima.
+
 ## Usulan untuk template
 
 - README: masukkan repo GitHub (dan `gh` atau cara push) ke daftar alat sesi 1, karena syarat selesai sesi 1 adalah test lulus di Actions.
@@ -76,3 +90,5 @@ Sesi 4 (2026-12-11):
 - Rencana Sesi: kalau satu alur dibagi ke dua sesi (verifikasi email di sesi 2, tokennya di sesi 3), tulis jawaban sementara di sesi pertama supaya tidak perlu ditebak.
 - Testing: sebutkan cara mematikan throttler di test integration (endpoint auth hanya 5 request per menit, sedangkan test butuh lebih banyak).
 - Testing: sediakan cara mengetes guard endpoint yang perlu token sebelum endpoint itu ada (misalnya controller khusus test), kalau auth dan endpoint yang dilindungi dikerjakan di sesi berbeda.
+- Rencana Sesi atau Testing: workspace yang memakai `packages/shared` harus mencantumkannya di dependencies; kalau tidak, build lokal lulus (symlink dari install penuh) tetapi build Docker dengan `npm ci -w` gagal.
+- Rencana Sesi: sesi akun web dan mobile butuh halaman tujuan sesudah masuk; sebutkan bahwa halaman daftar tugas dibuat sebagai kerangka (cek sesi dan Logout) dan isinya di sesi berikutnya.

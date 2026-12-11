@@ -35,7 +35,7 @@ Tanda **R2** berarti baru dibuat di Rilis 2; selebihnya Rilis 1.
 | Verifikasi kode | Input 6 angka, tombol Verifikasi, kirim ulang dengan hitung mundur 60 detik, link Ganti email (kembali ke Register) |
 | Lupa password | Input email, tombol Kirim kode, link ke Login |
 | Kode reset | Input 6 angka, tombol Verifikasi, kirim ulang dengan hitung mundur 60 detik |
-| Password baru | Input password baru (bisa ditampilkan), tombol Simpan, lalu ke Login |
+| Password baru | Input password baru (bisa ditampilkan), tombol Simpan, lalu ke Login dengan pesan "Password sudah diganti" |
 
 ### Isi daftar tugas
 
@@ -114,7 +114,7 @@ Awalnya mengikuti pengaturan perangkat; user bisa memilih Terang, Gelap, atau Ik
 Bahasa Indonesia dan Inggris; awalnya mengikuti bahasa perangkat (selain keduanya memakai Inggris), bisa diganti manual dan disimpan di perangkat.
 
 - Pilihan bahasa ada di Login, Register, dan menu Pengaturan.
-- Semua teks diambil dari file `id.json` dan `en.json`, termasuk pesan validasi dan error.
+- Semua teks diambil dari file `id.json` dan `en.json` di `packages/shared/src/i18n/` (dipakai web dan mobile), termasuk pesan validasi dan error. Sudah dipakai sejak Rilis 1 dengan bahasa tetap `id`.
 - Web memakai `next-intl` tanpa awalan bahasa di URL, supaya link tugas tidak berubah.
 - Mobile memakai `i18next`, `react-i18next`, dan `expo-localization`.
 - Judul tugas tidak diterjemahkan.

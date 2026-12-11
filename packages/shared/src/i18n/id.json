@@ -1,0 +1,78 @@
+{
+  "common": {
+    "appName": "App Todo",
+    "email": "Email",
+    "password": "Password",
+    "code": "Kode",
+    "emailPlaceholder": "nama@email.com",
+    "passwordHint": "Minimal 8 karakter",
+    "showPassword": "Tampilkan password",
+    "hidePassword": "Sembunyikan password",
+    "loading": "Memuat…",
+    "resendIn": "Kirim ulang dalam {time}",
+    "resendCode": "Kirim ulang kode",
+    "codeResent": "Kode baru sudah dikirim.",
+    "retry": "Coba lagi"
+  },
+  "login": {
+    "title": "Selamat datang",
+    "submit": "Masuk",
+    "forgotPassword": "Lupa password?",
+    "noAccount": "Belum punya akun?",
+    "toRegister": "Daftar",
+    "passwordChanged": "Password sudah diganti. Silakan masuk dengan password baru."
+  },
+  "register": {
+    "title": "Buat akun",
+    "submit": "Daftar",
+    "haveAccount": "Sudah punya akun?",
+    "toLogin": "Masuk"
+  },
+  "verify": {
+    "title": "Cek email kamu",
+    "description": "Kode 6 angka sudah dikirim ke {email}.",
+    "submit": "Verifikasi",
+    "changeEmail": "Ganti email"
+  },
+  "forgotPassword": {
+    "title": "Lupa password",
+    "description": "Masukkan email akunmu. Kami kirim kode untuk membuat password baru.",
+    "submit": "Kirim kode",
+    "backToLogin": "Kembali ke Masuk"
+  },
+  "resetCode": {
+    "title": "Masukkan kode",
+    "description": "Kalau email terdaftar, kode 6 angka sudah dikirim.",
+    "submit": "Verifikasi"
+  },
+  "newPassword": {
+    "title": "Password baru",
+    "label": "Password baru",
+    "submit": "Simpan"
+  },
+  "tasks": {
+    "title": "Tugas saya",
+    "settings": "Pengaturan",
+    "logout": "Keluar"
+  },
+  "validation": {
+    "emailRequired": "Email wajib diisi",
+    "emailInvalid": "Format email tidak valid",
+    "passwordRequired": "Password wajib diisi",
+    "passwordMin": "Password minimal 8 karakter",
+    "passwordMax": "Password maksimal 72 karakter",
+    "passwordChars": "Hanya huruf latin, angka, dan simbol keyboard",
+    "codeFormat": "Kode harus 6 angka"
+  },
+  "errors": {
+    "VALIDATION_ERROR": "Isian belum benar. Periksa lagi.",
+    "INVALID_CODE": "Kode salah atau sudah kedaluwarsa.",
+    "INVALID_RESET_TOKEN": "Waktu membuat password baru sudah habis. Minta kode baru.",
+    "INVALID_CREDENTIALS": "Email atau password salah.",
+    "VERIFY_INVALID_CREDENTIALS": "Password tidak sama dengan saat mendaftar. Daftar ulang dengan email ini.",
+    "EMAIL_TAKEN": "Email sudah terdaftar. Silakan masuk.",
+    "TOO_MANY_REQUESTS": "Terlalu banyak percobaan. Tunggu sebentar lalu coba lagi.",
+    "NETWORK": "Tidak bisa terhubung ke server. Periksa koneksi lalu coba lagi.",
+    "GENERIC": "Terjadi kesalahan. Coba lagi."
+  }
+}

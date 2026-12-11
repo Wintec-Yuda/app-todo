@@ -1,6 +1,7 @@
 import path from 'node:path';
 import { loadEnvConfig } from '@next/env';
 import type { NextConfig } from 'next';
+import createNextIntlPlugin from 'next-intl/plugin';
 
 // Next selalu dijalankan dari apps/web (npm run dev/build), jadi folder utama repo dua tingkat di atasnya.
 const repoRoot = path.resolve(process.cwd(), '../..');
@@ -27,4 +28,7 @@ const nextConfig: NextConfig = {
   },
 };
 
-export default nextConfig;
+// Teks diambil dari packages/shared (id.json, en.json); bahasa dipilih di src/i18n/request.ts.
+const withNextIntl = createNextIntlPlugin('./src/i18n/request.ts');
+
+export default withNextIntl(nextConfig);

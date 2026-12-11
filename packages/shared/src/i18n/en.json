@@ -1,0 +1,78 @@
+{
+  "common": {
+    "appName": "App Todo",
+    "email": "Email",
+    "password": "Password",
+    "code": "Code",
+    "emailPlaceholder": "name@email.com",
+    "passwordHint": "At least 8 characters",
+    "showPassword": "Show password",
+    "hidePassword": "Hide password",
+    "loading": "Loading…",
+    "resendIn": "Resend in {time}",
+    "resendCode": "Resend code",
+    "codeResent": "A new code has been sent.",
+    "retry": "Try again"
+  },
+  "login": {
+    "title": "Welcome",
+    "submit": "Sign in",
+    "forgotPassword": "Forgot password?",
+    "noAccount": "Don't have an account?",
+    "toRegister": "Sign up",
+    "passwordChanged": "Your password has been changed. Sign in with your new password."
+  },
+  "register": {
+    "title": "Create account",
+    "submit": "Sign up",
+    "haveAccount": "Already have an account?",
+    "toLogin": "Sign in"
+  },
+  "verify": {
+    "title": "Check your email",
+    "description": "We sent a 6-digit code to {email}.",
+    "submit": "Verify",
+    "changeEmail": "Change email"
+  },
+  "forgotPassword": {
+    "title": "Forgot password",
+    "description": "Enter your account email. We'll send a code to create a new password.",
+    "submit": "Send code",
+    "backToLogin": "Back to Sign in"
+  },
+  "resetCode": {
+    "title": "Enter code",
+    "description": "If the email is registered, a 6-digit code has been sent.",
+    "submit": "Verify"
+  },
+  "newPassword": {
+    "title": "New password",
+    "label": "New password",
+    "submit": "Save"
+  },
+  "tasks": {
+    "title": "My tasks",
+    "settings": "Settings",
+    "logout": "Sign out"
+  },
+  "validation": {
+    "emailRequired": "Email is required",
+    "emailInvalid": "Invalid email format",
+    "passwordRequired": "Password is required",
+    "passwordMin": "Password must be at least 8 characters",
+    "passwordMax": "Password must be at most 72 characters",
+    "passwordChars": "Only latin letters, digits, and keyboard symbols",
+    "codeFormat": "Code must be 6 digits"
+  },
+  "errors": {
+    "VALIDATION_ERROR": "Some fields are not valid. Please check again.",
+    "INVALID_CODE": "The code is wrong or has expired.",
+    "INVALID_RESET_TOKEN": "Time to create a new password has run out. Request a new code.",
+    "INVALID_CREDENTIALS": "Wrong email or password.",
+    "VERIFY_INVALID_CREDENTIALS": "The password doesn't match the one you signed up with. Sign up again with this email.",
+    "EMAIL_TAKEN": "Email is already registered. Please sign in.",
+    "TOO_MANY_REQUESTS": "Too many attempts. Wait a moment and try again.",
+    "NETWORK": "Can't reach the server. Check your connection and try again.",
+    "GENERIC": "Something went wrong. Please try again."
+  }
+}
