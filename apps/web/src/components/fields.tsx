@@ -12,6 +12,8 @@ type InputProps = Omit<ComponentProps<'input'>, 'id'> & {
   error?: string;
   /** Isi tambahan di dalam kotak input, misalnya tombol tampilkan password. */
   trailing?: ReactNode;
+  /** Label hanya untuk pembaca layar, misalnya saat input ubah judul ada di dalam baris daftar. */
+  hideLabel?: boolean;
 };
 
 const inputBase =
@@ -21,14 +23,14 @@ const inputBase =
  * Input dengan label, syarat, dan pesan error merah di bawahnya (docs/ui-ux.md, Validasi form).
  * Kalau ada error, pesan error menggantikan syarat.
  */
-export function TextField({ label, hint, error, trailing, className = '', ...props }: InputProps) {
+export function TextField({ label, hint, error, trailing, hideLabel = false, className = '', ...props }: InputProps) {
   const t = useTranslations();
   const id = useId();
   const noteId = `${id}-note`;
   const note = error ? t(error) : hint;
   return (
     <div className="flex flex-col gap-2">
-      <label htmlFor={id} className="text-sm font-medium text-foreground">
+      <label htmlFor={id} className={hideLabel ? 'sr-only' : 'text-sm font-medium text-foreground'}>
         {label}
       </label>
       <div className="relative">

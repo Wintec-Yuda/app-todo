@@ -6,6 +6,8 @@ import {
   newPasswordSchema,
   PASSWORD_MAX,
   PASSWORD_MIN,
+  TITLE_MAX,
+  taskTitleSchema,
 } from './validation';
 
 /** Semua kunci dalam bentuk "a.b.c", supaya dua file terjemahan bisa dibandingkan. */
@@ -55,6 +57,23 @@ describe('validasi', () => {
   });
 });
 
+describe('validasi judul tugas', () => {
+  it('spasi di ujung dibuang', () => {
+    expect(taskTitleSchema.parse('  Beli sabun  ')).toBe('Beli sabun');
+  });
+
+  it('kosong atau spasi saja ditolak', () => {
+    expect(firstError(taskTitleSchema.safeParse(''))).toBe('validation.titleRequired');
+    expect(firstError(taskTitleSchema.safeParse('    '))).toBe('validation.titleRequired');
+  });
+
+  it('maksimal 100 karakter sesudah spasi di ujung dibuang', () => {
+    expect(taskTitleSchema.safeParse('a'.repeat(TITLE_MAX)).success).toBe(true);
+    expect(taskTitleSchema.safeParse(` ${'a'.repeat(TITLE_MAX)} `).success).toBe(true);
+    expect(firstError(taskTitleSchema.safeParse('a'.repeat(TITLE_MAX + 1)))).toBe('validation.titleMax');
+  });
+});
+
 describe('teks terjemahan', () => {
   it('id.json dan en.json punya kunci yang sama', () => {
     expect(keys(messages.en).sort()).toEqual(keys(messages.id).sort());
@@ -70,6 +89,8 @@ describe('teks terjemahan', () => {
       'validation.passwordMax',
       'validation.passwordChars',
       'validation.codeFormat',
+      'validation.titleRequired',
+      'validation.titleMax',
     ];
     for (const key of used) expect(all.has(key)).toBe(true);
   });

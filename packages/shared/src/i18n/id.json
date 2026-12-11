@@ -53,7 +53,33 @@
   "tasks": {
     "title": "Tugas saya",
     "settings": "Pengaturan",
-    "logout": "Keluar"
+    "logout": "Keluar",
+    "remaining": "{count} belum selesai",
+    "newLabel": "Tugas baru",
+    "newPlaceholder": "Tulis tugas baru, maksimal 100 karakter",
+    "add": "Tambah",
+    "addTask": "Tambah tugas",
+    "empty": "Belum ada tugas",
+    "doneSection": "Selesai",
+    "statusDone": "Selesai",
+    "statusTodo": "Belum selesai",
+    "titleLabel": "Judul",
+    "titleHint": "Maksimal 100 karakter",
+    "editTitle": "Ubah tugas",
+    "edit": "Ubah",
+    "editItem": "Ubah {title}",
+    "delete": "Hapus",
+    "deleteItem": "Hapus {title}",
+    "save": "Simpan",
+    "cancel": "Batal",
+    "back": "Kembali",
+    "deleteConfirmTitle": "Hapus tugas ini?",
+    "deleteConfirmBody": "Tugas yang dihapus tidak bisa dikembalikan.",
+    "deleted": "Tugas sudah dihapus",
+    "addFailed": "Tugas gagal ditambahkan. Coba lagi.",
+    "saveFailed": "Perubahan gagal disimpan. Coba lagi.",
+    "toggleFailed": "Status tugas gagal diubah. Coba lagi.",
+    "deleteFailed": "Tugas gagal dihapus. Coba lagi."
   },
   "validation": {
     "emailRequired": "Email wajib diisi",
@@ -62,7 +88,9 @@
     "passwordMin": "Password minimal 8 karakter",
     "passwordMax": "Password maksimal 72 karakter",
     "passwordChars": "Hanya huruf latin, angka, dan simbol keyboard",
-    "codeFormat": "Kode harus 6 angka"
+    "codeFormat": "Kode harus 6 angka",
+    "titleRequired": "Judul wajib diisi",
+    "titleMax": "Judul maksimal 100 karakter"
   },
   "errors": {
     "VALIDATION_ERROR": "Isian belum benar. Periksa lagi.",

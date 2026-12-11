@@ -1,6 +1,6 @@
 # Progress
 
-Sesi berikutnya: **6**
+Sesi berikutnya: **7**
 
 ## Rilis 1
 
@@ -9,7 +9,7 @@ Sesi berikutnya: **6**
 - [x] 3. BE: login, token, refresh token, logout, lupa password
 - [x] 4. BE: CRUD tugas
 - [x] 5. Web: akun
-- [ ] 6. Web: tugas
+- [x] 6. Web: tugas
 - [ ] 7. Realtime di BE dan web
 - [ ] 8. Mobile: akun
 - [ ] 9. Mobile: tugas dan realtime
@@ -82,6 +82,17 @@ Sesi 5 (2026-12-11):
 - Paket baru: next-intl, react-hook-form, zod 4, @hookform/resolvers, vitest 4, @testing-library/*, jsdom. Install script `@parcel/watcher` (dari next-intl) dan `@swc/core` ditolak di `allowScripts`; keduanya memakai paket biner per platform. `npm audit` bersih.
 - Dicek manual lewat Docker (web di-build ulang): daftar, kode dari Mailpit, masuk ke `/tasks`, muat ulang tetap masuk, Keluar, `/tasks` kembali ke Login, lupa password, kode reset, password baru, password lama ditolak, password baru diterima.
 
+Sesi 6 (2026-12-11):
+- Layar: `/tasks` (daftar, tambah, centang, ubah di baris, hapus dengan konfirmasi) di `screens/tasks.tsx`, dan `/tasks/[id]` (detail, Ubah, Hapus) di `screens/task-detail.tsx`. Komponen bersama (form judul, konfirmasi hapus, status, pesan di bawah layar) di `components/task-parts.tsx`.
+- Centang dan hapus langsung mengubah daftar lalu dikembalikan kalau API gagal; tambah dan ubah menunggu API (tombol loading). `TASK_NOT_FOUND` saat aksi: tugas dibuang dari daftar dengan pesan "Tugas sudah dihapus". Di detail: pesan itu, lalu kembali ke daftar setelah 1,5 detik (`GONE_REDIRECT_MS`).
+- Sesi 7 (realtime): daftar disimpan di state `tasks` di `TasksScreen` dan selalu diurutkan dengan `sortTasks()` (`lib/api.ts`, urutan sama dengan API). Event tinggal memakai pola yang sama: ganti/tambah lalu `sortTasks`, atau buang per id. Tulisan "Menyambung lagi…" belum dibuat. Detail bisa memakai `setState({ status: 'gone' })` untuk tugas yang dihapus di perangkat lain.
+- Klien API: `getTask`, `createTask`, `updateTask`, `deleteTask`, `isTaskGone()`, `sortTasks()`. Skema judul `taskTitleSchema`/`taskFormSchema` (`TITLE_MAX`) ada di `packages/shared`, dipakai juga oleh mobile.
+- Input tambah yang masih kosong tidak menampilkan error saat ditinggalkan (hanya kalau user sudah mengisi), supaya sesudah menambah tidak muncul "Judul wajib diisi". Tombol Tambah tetap nonaktif.
+- `TextField` punya `hideLabel` (label hanya untuk pembaca layar). Ikon baru: `PencilIcon`, `TrashIcon`, `PlusIcon`, `ChevronLeftIcon`.
+- Test: 78 test komponen web (tanpa service). E2E Playwright di `apps/web/e2e/` (`npm run test:e2e -w @app-todo/web`) memakai app di Docker dan Mailpit; tidak dijalankan di Actions (docs/testing.md: manual sebelum rilis). Hanya satu test karena register dibatasi 5 per menit.
+- Paket baru: `@playwright/test` 1.66 (tanpa install script). Browser diunduh dengan `npx playwright install chromium-headless-shell` ke `~/Library/Caches/ms-playwright`. `npm audit` bersih. `test-results/` dan `playwright-report/` di-ignore.
+- Dicek manual lewat Docker (web di-build ulang) dengan screenshot: kosong, daftar, ubah di baris, konfirmasi hapus, detail, dan lebar 390 px.
+
 ## Usulan untuk template
 
 - README: masukkan repo GitHub (dan `gh` atau cara push) ke daftar alat sesi 1, karena syarat selesai sesi 1 adalah test lulus di Actions.
@@ -92,3 +103,4 @@ Sesi 5 (2026-12-11):
 - Testing: sediakan cara mengetes guard endpoint yang perlu token sebelum endpoint itu ada (misalnya controller khusus test), kalau auth dan endpoint yang dilindungi dikerjakan di sesi berbeda.
 - Rencana Sesi atau Testing: workspace yang memakai `packages/shared` harus mencantumkannya di dependencies; kalau tidak, build lokal lulus (symlink dari install penuh) tetapi build Docker dengan `npm ci -w` gagal.
 - Rencana Sesi: sesi akun web dan mobile butuh halaman tujuan sesudah masuk; sebutkan bahwa halaman daftar tugas dibuat sebagai kerangka (cek sesi dan Logout) dan isinya di sesi berikutnya.
+- Testing: E2E yang mendaftar akun lewat UI terkena batas register 5 per menit; sebutkan agar E2E memakai satu akun per kali jalan (atau batas dimatikan di lingkungan E2E).

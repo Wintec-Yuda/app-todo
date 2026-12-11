@@ -62,6 +62,15 @@ npm run build
 
 Test API butuh service `db`, `redis`, dan `mailpit` jalan. Test memakai database `todo_test` dan Redis database nomor 1, bukan data development. Hapus semua data database: `docker compose down -v`.
 
+E2E web (Playwright, manual sebelum rilis). App harus sudah jalan lewat `docker compose up -d --build`; test mendaftar akun baru dan mengambil kode dari Mailpit. Sekali pertama, unduh browsernya dulu:
+
+```
+cd apps/web && npx playwright install chromium-headless-shell
+cd apps/web && npm run test:e2e
+```
+
+Register dibatasi 5 request per menit, jadi beri jeda sekitar satu menit kalau E2E dijalankan berkali-kali.
+
 Mobile (HP dan Mac di WiFi yang sama; isi `EXPO_PUBLIC_API_URL` dengan IP Mac):
 
 ```

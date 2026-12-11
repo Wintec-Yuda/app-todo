@@ -73,6 +73,7 @@ Berlaku untuk semua form di web dan mobile, dengan React Hook Form dan Zod (mode
 
 - Syarat ditulis di bawah input sejak awal, misalnya "Minimal 8 karakter".
 - Validasi di FE hanya untuk kenyamanan; BE tetap memeriksa semuanya.
+- Input Tambah di daftar web yang masih kosong tidak dianggap salah saat ditinggalkan (tombol Tambah tetap nonaktif), supaya sesudah menambah tugas tidak muncul pesan merah. Pesan muncul kalau isinya hanya spasi atau lebih dari 100 karakter.
 
 ## Gaya
 

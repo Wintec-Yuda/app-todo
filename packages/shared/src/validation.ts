@@ -53,3 +53,17 @@ export type CodeFormValues = z.output<typeof codeFormSchema>;
 export type ForgotPasswordInput = z.input<typeof forgotPasswordSchema>;
 export type ForgotPasswordValues = z.output<typeof forgotPasswordSchema>;
 export type NewPasswordFormValues = z.output<typeof newPasswordFormSchema>;
+
+/** Judul tugas: spasi di ujung dibuang, lalu 1 sampai 100 karakter (docs/api.md). */
+export const TITLE_MAX = 100;
+
+export const taskTitleSchema = z
+  .string()
+  .trim()
+  .min(1, 'validation.titleRequired')
+  .max(TITLE_MAX, 'validation.titleMax');
+
+export const taskFormSchema = z.object({ title: taskTitleSchema });
+
+export type TaskFormInput = z.input<typeof taskFormSchema>;
+export type TaskFormValues = z.output<typeof taskFormSchema>;

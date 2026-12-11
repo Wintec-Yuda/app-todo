@@ -53,7 +53,33 @@
   "tasks": {
     "title": "My tasks",
     "settings": "Settings",
-    "logout": "Sign out"
+    "logout": "Sign out",
+    "remaining": "{count} not done",
+    "newLabel": "New task",
+    "newPlaceholder": "Write a new task, up to 100 characters",
+    "add": "Add",
+    "addTask": "Add task",
+    "empty": "No tasks yet",
+    "doneSection": "Done",
+    "statusDone": "Done",
+    "statusTodo": "Not done",
+    "titleLabel": "Title",
+    "titleHint": "Up to 100 characters",
+    "editTitle": "Edit task",
+    "edit": "Edit",
+    "editItem": "Edit {title}",
+    "delete": "Delete",
+    "deleteItem": "Delete {title}",
+    "save": "Save",
+    "cancel": "Cancel",
+    "back": "Back",
+    "deleteConfirmTitle": "Delete this task?",
+    "deleteConfirmBody": "A deleted task cannot be restored.",
+    "deleted": "This task has been deleted",
+    "addFailed": "Could not add the task. Try again.",
+    "saveFailed": "Could not save your changes. Try again.",
+    "toggleFailed": "Could not update the task status. Try again.",
+    "deleteFailed": "Could not delete the task. Try again."
   },
   "validation": {
     "emailRequired": "Email is required",
@@ -62,7 +88,9 @@
     "passwordMin": "Password must be at least 8 characters",
     "passwordMax": "Password must be at most 72 characters",
     "passwordChars": "Only latin letters, digits, and keyboard symbols",
-    "codeFormat": "Code must be 6 digits"
+    "codeFormat": "Code must be 6 digits",
+    "titleRequired": "Title is required",
+    "titleMax": "Title must be at most 100 characters"
   },
   "errors": {
     "VALIDATION_ERROR": "Some fields are not valid. Please check again.",
