@@ -1,10 +1,10 @@
 # Progress
 
-Sesi berikutnya: **1** (kode selesai dan lulus di lokal; tinggal push ke GitHub dan pastikan Actions lulus, lalu lanjut ke sesi 2)
+Sesi berikutnya: **2**
 
 ## Rilis 1
 
-- [ ] 1. Setup repo, Docker, Prisma, GitHub Actions, keamanan dasar, /health (lokal lulus; Actions belum dicek)
+- [x] 1. Setup repo, Docker, Prisma, GitHub Actions, keamanan dasar, /health
 - [ ] 2. BE: register, verifikasi email, Redis, worker
 - [ ] 3. BE: login, token, refresh token, logout, lupa password
 - [ ] 4. BE: CRUD tugas
@@ -26,6 +26,7 @@ Sesi berikutnya: **1** (kode selesai dan lulus di lokal; tinggal push ke GitHub 
 ## Catatan antar sesi
 
 Sesi 1 (2026-12-11):
+- Repo: https://github.com/Wintec-Yuda/app-todo (branch `main`). Actions lulus di run pertama.
 - Versi: Node 26 LTS, NestJS 12, Prisma 7.10 (tag `latest` di npm menunjuk ke 8.0 rc, jadi tidak dipakai), Next.js 16, TypeScript 6 (TS 7 belum didukung alat test), Tailwind 4.
 - API memakai ESM (`"type": "module"`, import lokal berakhiran `.js`) dan Vitest, sesuai template `ts-esm` resmi Nest 12.
 - Prisma 7: URL database ada di `apps/api/prisma.config.ts`, bukan di schema. Client di-generate ke `apps/api/src/generated/prisma` (tidak di-commit), dipakai lewat `PrismaService` dengan `@prisma/adapter-pg`.
