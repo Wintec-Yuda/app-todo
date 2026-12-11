@@ -9,7 +9,8 @@ Todo list untuk web dan mobile dengan satu backend: API (NestJS + Prisma + Postg
 | Git | Sesi 1 | Homebrew atau bawaan Xcode Command Line Tools |
 | Node 26 LTS (versi di `.nvmrc`) | Sesi 1 | `brew install node` atau nvm |
 | Docker Desktop | Sesi 1 | `brew install --cask docker` (minta password Mac) atau unduh dari docker.com; buka sekali, setujui izinnya, tunggu sampai "Engine running" |
-| Xcode dengan iPhone Simulator | Sesi 8 | App Store, lalu sekali di Terminal: `sudo xcodebuild -license accept`, `sudo xcodebuild -runFirstLaunch`, `xcodebuild -downloadPlatform iOS` |
+| Expo Go di HP Android | Cek mobile setelah sesi 9 dan di akhir | Play Store; HP dan Mac di WiFi yang sama |
+| Xcode dengan iPhone Simulator (opsional) | Kalau ingin cek di simulator | App Store, lalu sekali di Terminal: `sudo xcodebuild -license accept`, `sudo xcodebuild -runFirstLaunch`, `xcodebuild -downloadPlatform iOS` |
 | Android Studio | Sesi 11 (Rilis 2) | Unduh dari developer.android.com |
 
 PostgreSQL, Redis, dan Mailpit tidak perlu dipasang, karena jalan di dalam Docker.
@@ -70,13 +71,17 @@ cd apps/web && npm run test:e2e
 
 Register dibatasi 5 request per menit, jadi beri jeda sekitar satu menit kalau E2E dijalankan berkali-kali.
 
-Mobile di iPhone Simulator (API harus jalan di port 3000; Expo Go dipasang otomatis di simulator):
+Mobile di HP Android (API harus jalan di port 3000; HP dan Mac di WiFi yang sama):
+
+1. Cari IP Mac: `ipconfig getifaddr en0`.
+2. Tulis `EXPO_PUBLIC_API_URL=http://<IP Mac>:3000` di `apps/mobile/.env.local` (tidak di-commit).
+3. Jalankan, lalu pindai kode QR dengan Expo Go:
 
 ```
-cd apps/mobile && npx expo start --ios
+cd apps/mobile && npx expo start
 ```
 
-Simulator memakai `http://localhost:3000`. Untuk HP sungguhan di WiFi yang sama, tulis `EXPO_PUBLIC_API_URL=http://<IP Mac>:3000` di `apps/mobile/.env.local`.
+Di iPhone Simulator (opsional) cukup `npx expo start --ios`; tanpa `.env.local`, alamatnya `http://localhost:3000`.
 
 Test mobile (jest-expo, tanpa service): `npm test -w @app-todo/mobile`.
 

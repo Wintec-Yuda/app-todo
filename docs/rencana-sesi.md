@@ -36,6 +36,8 @@ Coding wajib memakai model minimal **Opus** (bukan Sonnet atau Haiku) dan ketiga
 | 9 | Mobile: tugas dan realtime | Test mobile lulus, sinkron dengan web | UI/UX, mockup, API, Realtime, Testing |
 | 10 | Rilis 1: jalankan semua di Docker, README, dan video demo | Daftar cek Rilis 1 di tab Rilis terpenuhi | Rilis, DevOps, Testing |
 
+Syarat "di HP" pada sesi mobile dicek user sendiri di HP Android dengan Expo Go: sekali setelah sesi 9, dan sekali lagi setelah semua sesi selesai. Di dalam sesi, AI mengandalkan test mobile dan tidak wajib memakai simulator. Masalah dari cek di HP dibetulkan di sesi berikutnya.
+
 ### Rilis 2
 
 | Sesi | Target | Selesai kalau | Baca |

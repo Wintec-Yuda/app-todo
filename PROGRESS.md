@@ -13,6 +13,7 @@ Sesi berikutnya: **9**
 - [x] 7. Realtime di BE dan web
 - [x] 8. Mobile: akun
 - [ ] 9. Mobile: tugas dan realtime
+- [ ] Cek user di HP Android (Expo Go) setelah sesi 9: akun dan tugas
 - [ ] 10. Rilis 1
 
 ## Rilis 2
@@ -22,6 +23,7 @@ Sesi berikutnya: **9**
 - [ ] 13. Deeplink
 - [ ] 14. Mode gelap dan dua bahasa
 - [ ] 15. Rilis 2
+- [ ] Cek akhir user di HP Android setelah semua sesi
 
 ## Catatan antar sesi
 
@@ -106,15 +108,16 @@ Sesi 7 (2026-12-11):
 - Belum ada: koneksi di perangkat lain tidak diputus saat logout atau reset password; berhenti sendiri paling lama 15 menit kemudian (dicatat di docs/realtime.md).
 
 Sebelum sesi 8 (2026-12-11, pesan user):
-- Cek mobile (sesi 8, 9, dan seterusnya) memakai iPhone Simulator dari Xcode, bukan HP fisik atau Android. Syarat "di HP" pada sesi mobile dicek di iPhone Simulator.
-- Kondisi Mac saat dicatat: Xcode 27.2 terpasang, tetapi komponen simulator belum ada (`xcrun simctl` gagal: CoreSimulator tidak ditemukan) dan lisensi Xcode belum disetujui. User perlu menjalankan `sudo xcodebuild -license accept`, `sudo xcodebuild -runFirstLaunch`, dan `xcodebuild -downloadPlatform iOS` sebelum sesi 8. Di awal sesi 8, cek dulu dengan `xcrun simctl list devices available`.
+- Cek mobile sesi 8 memakai iPhone Simulator dari Xcode (sudah dipasang dan dipakai di sesi 8).
+
+Sesudah sesi 8 (2026-12-11, pesan user): keputusan diubah. Simulator tidak dipakai lagi karena terlalu lambat. User sendiri mengecek mobile di HP Android dengan Expo Go, sekali setelah sesi 9 dan sekali setelah semua sesi selesai. Di sesi mobile, AI mengandalkan test mobile; hasil cek user dicatat di sini dan dibetulkan di sesi berikutnya. Sudah dicatat di `docs/rencana-sesi.md` dan README.
 
 Sesi 8 (2026-12-11):
 - App: `apps/mobile` (workspace `@app-todo/mobile`), Expo SDK 58 (`latest`; 59 masih `next`), React Native 0.88, Expo Router. Route di `src/app/` hanya membungkus layar di `src/screens/` (sama seperti web). Grup `(auth)` punya Stack sendiri dan `AuthFlowProvider`; `router.replace('/tasks')` dari layar akun mengganti seluruh grup, dan Keluar memakai `router.replace('/login')`.
 - Layar: Login, Register, Verifikasi kode, Lupa password, Kode reset, Password baru, layar pembuka (`screens/start.tsx`: ada token -> `/tasks`, tidak ada -> `/login`), dan kerangka Daftar tugas (`screens/tasks.tsx`: cek sesi lewat `api.listTasks()`, judul, Gagal memuat + Coba lagi, menu Pengaturan > Keluar). Sesi 9 mengisi daftar di `TasksScreen` memakai `state.tasks`.
 - Navigasi akun: "Ganti email" dan "Masuk"/"Kembali ke Masuk" memakai `router.dismissTo` (kembali ke layar di bawahnya, atau menggantinya kalau belum ada). Password baru kembali ke Login dengan `dismissTo`; Login yang masih terbuka membaca `flow.passwordChanged` lewat effect, jadi pesannya tetap tampil.
 - Klien API: `src/lib/api.ts`. Semua request `X-Client: mobile`; token dari login dan verify-email disimpan di `expo-secure-store` (`lib/token-store.ts`, `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, salinan di memori). 401 -> satu refresh bersama (refresh token di body) -> ulang; refresh 401 -> token dihapus dan `SessionExpiredError`; refresh gagal jaringan -> `ApiError NETWORK` tanpa menghapus token. Logout selalu menghapus token di perangkat. Batas waktu request 15 detik. Sesi 9 tinggal menambah endpoint tugas ke `api`, dan socket bisa memakai `loadTokens()`/`refreshSession()`.
-- Alamat API: `EXPO_PUBLIC_API_URL` dari `apps/mobile/.env.local` (Expo tidak membaca `.env` root); kosong = `http://localhost:3000` untuk iPhone Simulator. `.env.example`, README, dan docs/devops.md sudah diperbarui.
+- Alamat API: `EXPO_PUBLIC_API_URL` dari `apps/mobile/.env.local` (Expo tidak membaca `.env` root); kosong = `http://localhost:3000` untuk iPhone Simulator; HP Android butuh IP Mac. `.env.example`, README, dan docs/devops.md sudah diperbarui.
 - Teks: `i18next` + `react-i18next` dengan `messages` dari `packages/shared`, bahasa tetap `id`. Interpolasi diatur `{nama}` (kurung tunggal) supaya teks sama dengan next-intl di web. `expo-localization` belum dipasang (sesi 14). Warna dari `colors.light` lewat `src/theme.ts`; ikon SVG sendiri dengan react-native-svg (`components/icons.tsx`).
 - React: React Native 0.88 mewajibkan `react` tepat 19.3.0, sedangkan web memakai 19.3.1. Web diturunkan ke 19.3.0 (react dan react-dom ditulis tanpa ^) dan root `overrides` mengunci `react`/`react-dom` 19.3.0, supaya hanya ada satu React di `node_modules`. Naikkan bersama kalau Expo SDK berikutnya memakai React baru.
 - Test: jest-expo (`preset: jest-expo/ios`) + React Native Testing Library 14 (`render` dan `userEvent` async). `src/test/setup.tsx` meniru `expo-router` (`router` di `src/test/router.ts`, `Redirect` menjadi teks dengan testID `redirect`), `expo-secure-store` (Map `secureStore`), dan safe-area. `renderScreen(ui, flow)` dan `flowSpy` di `src/test/render.tsx`. 55 test (API klien, i18n, semua layar akun, pembuka, kerangka tugas). Actions sekarang juga menjalankan test mobile. Total API 142, web 102, mobile 55, shared 12.
