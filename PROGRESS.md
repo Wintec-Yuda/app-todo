@@ -1,6 +1,6 @@
 # Progress
 
-Sesi berikutnya: **8**
+Sesi berikutnya: **9**
 
 ## Rilis 1
 
@@ -11,7 +11,7 @@ Sesi berikutnya: **8**
 - [x] 5. Web: akun
 - [x] 6. Web: tugas
 - [x] 7. Realtime di BE dan web
-- [ ] 8. Mobile: akun
+- [x] 8. Mobile: akun
 - [ ] 9. Mobile: tugas dan realtime
 - [ ] 10. Rilis 1
 
@@ -109,6 +109,21 @@ Sebelum sesi 8 (2026-12-11, pesan user):
 - Cek mobile (sesi 8, 9, dan seterusnya) memakai iPhone Simulator dari Xcode, bukan HP fisik atau Android. Syarat "di HP" pada sesi mobile dicek di iPhone Simulator.
 - Kondisi Mac saat dicatat: Xcode 27.2 terpasang, tetapi komponen simulator belum ada (`xcrun simctl` gagal: CoreSimulator tidak ditemukan) dan lisensi Xcode belum disetujui. User perlu menjalankan `sudo xcodebuild -license accept`, `sudo xcodebuild -runFirstLaunch`, dan `xcodebuild -downloadPlatform iOS` sebelum sesi 8. Di awal sesi 8, cek dulu dengan `xcrun simctl list devices available`.
 
+Sesi 8 (2026-12-11):
+- App: `apps/mobile` (workspace `@app-todo/mobile`), Expo SDK 58 (`latest`; 59 masih `next`), React Native 0.88, Expo Router. Route di `src/app/` hanya membungkus layar di `src/screens/` (sama seperti web). Grup `(auth)` punya Stack sendiri dan `AuthFlowProvider`; `router.replace('/tasks')` dari layar akun mengganti seluruh grup, dan Keluar memakai `router.replace('/login')`.
+- Layar: Login, Register, Verifikasi kode, Lupa password, Kode reset, Password baru, layar pembuka (`screens/start.tsx`: ada token -> `/tasks`, tidak ada -> `/login`), dan kerangka Daftar tugas (`screens/tasks.tsx`: cek sesi lewat `api.listTasks()`, judul, Gagal memuat + Coba lagi, menu Pengaturan > Keluar). Sesi 9 mengisi daftar di `TasksScreen` memakai `state.tasks`.
+- Navigasi akun: "Ganti email" dan "Masuk"/"Kembali ke Masuk" memakai `router.dismissTo` (kembali ke layar di bawahnya, atau menggantinya kalau belum ada). Password baru kembali ke Login dengan `dismissTo`; Login yang masih terbuka membaca `flow.passwordChanged` lewat effect, jadi pesannya tetap tampil.
+- Klien API: `src/lib/api.ts`. Semua request `X-Client: mobile`; token dari login dan verify-email disimpan di `expo-secure-store` (`lib/token-store.ts`, `WHEN_UNLOCKED_THIS_DEVICE_ONLY`, salinan di memori). 401 -> satu refresh bersama (refresh token di body) -> ulang; refresh 401 -> token dihapus dan `SessionExpiredError`; refresh gagal jaringan -> `ApiError NETWORK` tanpa menghapus token. Logout selalu menghapus token di perangkat. Batas waktu request 15 detik. Sesi 9 tinggal menambah endpoint tugas ke `api`, dan socket bisa memakai `loadTokens()`/`refreshSession()`.
+- Alamat API: `EXPO_PUBLIC_API_URL` dari `apps/mobile/.env.local` (Expo tidak membaca `.env` root); kosong = `http://localhost:3000` untuk iPhone Simulator. `.env.example`, README, dan docs/devops.md sudah diperbarui.
+- Teks: `i18next` + `react-i18next` dengan `messages` dari `packages/shared`, bahasa tetap `id`. Interpolasi diatur `{nama}` (kurung tunggal) supaya teks sama dengan next-intl di web. `expo-localization` belum dipasang (sesi 14). Warna dari `colors.light` lewat `src/theme.ts`; ikon SVG sendiri dengan react-native-svg (`components/icons.tsx`).
+- React: React Native 0.88 mewajibkan `react` tepat 19.3.0, sedangkan web memakai 19.3.1. Web diturunkan ke 19.3.0 (react dan react-dom ditulis tanpa ^) dan root `overrides` mengunci `react`/`react-dom` 19.3.0, supaya hanya ada satu React di `node_modules`. Naikkan bersama kalau Expo SDK berikutnya memakai React baru.
+- Test: jest-expo (`preset: jest-expo/ios`) + React Native Testing Library 14 (`render` dan `userEvent` async). `src/test/setup.tsx` meniru `expo-router` (`router` di `src/test/router.ts`, `Redirect` menjadi teks dengan testID `redirect`), `expo-secure-store` (Map `secureStore`), dan safe-area. `renderScreen(ui, flow)` dan `flowSpy` di `src/test/render.tsx`. 55 test (API klien, i18n, semua layar akun, pembuka, kerangka tugas). Actions sekarang juga menjalankan test mobile. Total API 142, web 102, mobile 55, shared 12.
+- Paket baru (mobile): expo, expo-router, expo-secure-store, expo-status-bar, expo-constants, expo-linking, react-native-screens, react-native-safe-area-context, react-native-svg, i18next 27, react-i18next 18, jest 30, jest-expo, @testing-library/react-native 14. Tidak ada install script yang perlu diizinkan.
+- `npm audit`: turunan jest (glob, minimatch), `@expo/fingerprint` (minimatch), dan react-native-svg (css-what lewat css-select) punya celah sedang. `overrides` menambah `css-what` ^8.1.0 dan `glob` ^14.0.9 (minimatch ^11.0.12 sudah ada); `npm audit` bersih, test, build, dan bundle iOS (`npx expo export --platform ios`) tetap jalan. Catatan: menghapus entri lockfile tanpa menghapus foldernya membuat npm membuang paket itu sama sekali (audit "bersih" palsu); yang berhasil adalah `npm update <paket>`. Hapus override kalau paket asalnya sudah memperbaiki.
+- Docker: Dockerfile api dan web menyalin `apps/mobile/package.json`, dan `.dockerignore` hanya membawa file itu dari `apps/mobile`, karena `npm ci -w` butuh semua workspace di lockfile. Kedua image di-build ulang dan jalan.
+- Cek di iPhone Simulator (iPhone 18 Pro, iOS 27.2, Expo Go, API dari `docker compose`): Daftar akun baru -> kode dari Mailpit -> Verifikasi -> langsung ke Tugas saya; Pengaturan > Keluar -> Login; Lupa password -> kode reset dari Mailpit -> Password baru -> Login menampilkan "Password sudah diganti" -> masuk dengan password baru berhasil. Lewat API: password lama 401, password baru 200. Validasi form (error setelah blur, tombol mati sampai isian benar) dan papan angka di kolom kode sesuai mockup.
+- Catatan simulator: boot pertama sangat lambat, `expo start --ios` gagal karena `simctl openurl` timeout; jalan dengan membuka Expo Go dulu (`xcrun simctl launch <udid> host.exp.Exponent`) lalu `xcrun simctl openurl <udid> exp://127.0.0.1:8081`. Ketikan di simulator kadang tertunda atau hilang, jadi cek isi kolom sebelum menekan tombol. Tombol gear Expo Go menutupi menu kanan atas; geser dulu (hanya ada di development).
+
 ## Usulan untuk template
 
 - README: masukkan repo GitHub (dan `gh` atau cara push) ke daftar alat sesi 1, karena syarat selesai sesi 1 adalah test lulus di Actions.
@@ -122,3 +137,7 @@ Sebelum sesi 8 (2026-12-11, pesan user):
 - Testing: E2E yang mendaftar akun lewat UI terkena batas register 5 per menit; sebutkan agar E2E memakai satu akun per kali jalan (atau batas dimatikan di lingkungan E2E).
 - Realtime: WebSocket tidak dibatasi CORS; kalau koneksi web memakai cookie, server harus mengecek header `Origin`. Sebutkan ini di tab Realtime atau Keamanan.
 - Testing: sebutkan cara mengetes realtime di komponen web (socket tiruan) dan di E2E (dua tab dalam satu context browser), supaya syarat "dua tab sinkron" bisa dites otomatis.
+- Rencana Sesi atau DevOps: Expo di monorepo npm butuh `react` yang sama persis dengan yang diminta React Native; samakan versi React di web (dan kunci lewat `overrides`) sebelum memasang Expo, supaya tidak ada dua React.
+- DevOps: Expo hanya membaca `.env` di folder app mobile, bukan `.env` root; tulis variabel `EXPO_PUBLIC_*` di sana (atau beri nilai bawaan untuk simulator).
+- DevOps: `.dockerignore` yang membuang seluruh folder workspace lain membuat `npm ci -w` di Docker gagal; bawa `package.json` setiap workspace.
+- Testing: sebutkan bahwa cek mobile di iPhone Simulator butuh Xcode, persetujuan lisensi, first launch, dan unduhan runtime iOS (beberapa GB), supaya disiapkan sebelum sesi mobile pertama.

@@ -74,8 +74,8 @@ jobs:
       - name: Test API
         run: npm test -w @app-todo/api
 
-      - name: Test shared dan web
-        run: npm test -w @app-todo/shared -w @app-todo/web
+      - name: Test shared, web, dan mobile
+        run: npm test -w @app-todo/shared -w @app-todo/web -w @app-todo/mobile
 
       - name: Build
         run: npm run build

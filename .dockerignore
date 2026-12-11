@@ -8,4 +8,6 @@
 .env
 .env.*
 docs
-apps/mobile
+# Kode mobile tidak dipakai image; package.json tetap dibawa supaya npm ci cocok dengan lockfile workspace.
+apps/mobile/*
+!apps/mobile/package.json

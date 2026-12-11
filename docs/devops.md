@@ -30,7 +30,7 @@ Database, API, dan web dijalankan dengan satu Docker Compose; mobile (Expo) jala
 | JWT\_SECRET | Teks acak yang panjang |
 | WEB\_ORIGIN | `http://localhost:3001` |
 | NEXT\_PUBLIC\_API\_URL | `http://localhost:3000`; ditanam saat web di-build |
-| EXPO\_PUBLIC\_API\_URL | `http://<IP Mac>:3000` agar bisa diakses dari HP |
+| EXPO\_PUBLIC\_API\_URL | Di `apps/mobile/.env.local` (Expo tidak membaca `.env` root). Kosong = `http://localhost:3000` untuk iPhone Simulator; `http://<IP Mac>:3000` untuk HP sungguhan |
 | PHOTO\_URL | Alamat dasar foto: http://\<IP Mac>:3000/uploads |
 | REDIS\_URL | Alamat Redis |
 | SMTP\_HOST, SMTP\_PORT, SMTP\_USER, SMTP\_PASSWORD, MAIL\_FROM | Diarahkan ke Mailpit, port 1025 |
