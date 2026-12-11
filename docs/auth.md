@@ -17,14 +17,15 @@ Register dengan email yang sudah terverifikasi dijawab "email sudah terdaftar". 
 - Berlaku 10 menit, maksimal 5 kali salah, kirim ulang setelah 60 detik.
 - Disimpan di Redis dalam bentuk hash.
 - Password saat verifikasi harus sama dengan saat register terakhir.
-- Register ulang pada akun yang belum terverifikasi mengganti password dan kode.
+- Register ulang pada akun yang belum terverifikasi mengganti password dan kode. Kalau kode terakhir dibuat kurang dari 60 detik lalu, password tetap diganti, tetapi kode lama tetap berlaku dan tidak ada email baru.
+- Verifikasi dengan password yang berbeda dijawab `INVALID_CREDENTIALS` dan tidak dihitung sebagai kode salah.
 - Setelah 5 kali salah, kode hangus dan user harus meminta kode baru.
 - Kode verifikasi dan kode reset disimpan terpisah; yang satu tidak bisa dipakai untuk yang lain.
 - Login dengan akun belum terverifikasi: kalau password benar, API mengirim kode baru (tetap dengan jeda 60 detik) dan menjawab `EMAIL_NOT_VERIFIED`. Kalau password salah, jawabannya sama seperti login salah biasa.
 
 ## Password
 
-8 sampai 72 karakter: huruf latin, angka, dan simbol keyboard biasa, tanpa emoji atau huruf non-latin. Batas 72 karena bcrypt hanya membaca 72 byte pertama.
+8 sampai 72 karakter: huruf latin, angka, dan simbol keyboard biasa, tanpa emoji atau huruf non-latin. Batas 72 karena bcrypt hanya membaca 72 byte pertama. Spasi termasuk simbol keyboard. Hash memakai `bcryptjs` (bcrypt versi JavaScript, tanpa install script native).
 
 ## Worker
 

@@ -31,11 +31,30 @@ jobs:
           --health-interval 3s
           --health-timeout 3s
           --health-retries 20
+      redis:
+        image: redis:8-alpine
+        ports:
+          - 6379:6379
+        options: >-
+          --health-cmd "redis-cli ping"
+          --health-interval 3s
+          --health-timeout 3s
+          --health-retries 20
+      mailpit:
+        image: axllent/mailpit:latest
+        ports:
+          - 1025:1025
+          - 8025:8025
 
     env:
       # Hanya untuk database sementara di CI, bukan secret.
       DATABASE_URL: postgresql://todo:todo_ci@localhost:5432/todo_test
       WEB_ORIGIN: http://localhost:3001
+      REDIS_URL: redis://localhost:6379
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+      MAIL_FROM: App Todo <no-reply@app-todo.local>
+      MAILPIT_URL: http://localhost:8025
       NEXT_PUBLIC_API_URL: http://localhost:3000
       NEXT_TELEMETRY_DISABLED: "1"
 

@@ -2,6 +2,7 @@ import { RequestMethod, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import helmet from 'helmet';
+import { ApiExceptionFilter } from './common/api-exception.filter.js';
 import type { Env } from './config/env.js';
 
 /** Batas body JSON, sesuai docs/keamanan.md. */
@@ -33,5 +34,6 @@ export function configureApp(app: NestExpressApplication): void {
       transform: true,
     }),
   );
+  app.useGlobalFilters(new ApiExceptionFilter());
   app.enableShutdownHooks();
 }

@@ -1,11 +1,11 @@
 # Progress
 
-Sesi berikutnya: **2**
+Sesi berikutnya: **3**
 
 ## Rilis 1
 
 - [x] 1. Setup repo, Docker, Prisma, GitHub Actions, keamanan dasar, /health
-- [ ] 2. BE: register, verifikasi email, Redis, worker
+- [x] 2. BE: register, verifikasi email, Redis, worker
 - [ ] 3. BE: login, token, refresh token, logout, lupa password
 - [ ] 4. BE: CRUD tugas
 - [ ] 5. Web: akun
@@ -37,8 +37,20 @@ Sesi 1 (2026-12-11):
 - `overrides` di `package.json` menaikkan `effect` dan `minimatch` (paket turunan Prisma dan Nest CLI) supaya `npm audit` bersih. Hapus kalau Prisma dan Nest CLI sudah memperbaikinya.
 - `next dev` membuat `apps/web/AGENTS.md` sendiri; file itu ikut di-commit.
 
+Sesi 2 (2026-12-11):
+- Endpoint: `POST /v1/auth/register`, `/verify-email`, `/resend-code`, masing-masing 5 request per menit (`AUTH_THROTTLE` di `auth.controller.ts`).
+- `verify-email` sekarang hanya menjawab `{ user }`. Sesi 3 menambah token (cookie web, body mobile) supaya jawabannya sama seperti login.
+- Kode di Redis lewat `VerificationCodeService` (`issue`/`consume`, purpose `verify` atau `reset`). Sesi 3 tinggal memakai purpose `reset` untuk lupa password; jeda 60 detik dan 5 kali salah sudah ditangani di sana.
+- Antrean email: `MailQueue` (API) dan `MailProcessor` (worker, `src/worker.ts`). Jenis email baru ditambah di `mail.types.ts` dan `mail.templates.ts` (id dan en).
+- Semua error lewat `ApiExceptionFilter`, bentuk `{ statusCode, code, message, error }`. Lempar `ApiException(status, code, message)`. Kode `NOT_FOUND` dan `PAYLOAD_TOO_LARGE` ditambahkan ke docs/api.md.
+- Password di-hash dengan `bcryptjs` (12 round), bukan `bcrypt` native, supaya tanpa install script. `msgpackr-extract` (turunan bullmq) ditolak di `allowScripts`; bullmq memakai versi JS.
+- Test: `createTestApp({ throttle: false, mailQueue: new FakeMailQueue() })` dan `resetData(app)` di `test/app.ts`. Redis test memakai database nomor 1. Test worker mengirim email sungguhan ke Mailpit, jadi `redis` dan `mailpit` harus jalan (di Actions sudah ditambahkan sebagai service).
+- Service `worker` ada di `docker-compose.yml` (image `app-todo-api`, perintah `node dist/worker.js`). Dicek manual: register lewat Docker, kode masuk di Mailpit, verifikasi berhasil.
+
 ## Usulan untuk template
 
 - README: masukkan repo GitHub (dan `gh` atau cara push) ke daftar alat sesi 1, karena syarat selesai sesi 1 adalah test lulus di Actions.
 - CLAUDE.md "jalankan app" langkah 4: selain `JWT_SECRET`, password database di `.env` juga perlu diisi acak.
 - Rencana Sesi: sebutkan bahwa versi `latest` di npm bisa berupa rc atau belum didukung alat lain, jadi cek dist-tag dan kecocokan versi sebelum memasang.
+- Rencana Sesi: kalau satu alur dibagi ke dua sesi (verifikasi email di sesi 2, tokennya di sesi 3), tulis jawaban sementara di sesi pertama supaya tidak perlu ditebak.
+- Testing: sebutkan cara mematikan throttler di test integration (endpoint auth hanya 5 request per menit, sedangkan test butuh lebih banyak).

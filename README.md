@@ -28,7 +28,7 @@ npm install
 
 Di `.env`, isi `POSTGRES_PASSWORD` (dan nilai yang sama di `DATABASE_URL`) serta `JWT_SECRET` (minimal 32 karakter) dengan teks acak, misalnya hasil `openssl rand -hex 24`. Database `todo_test` untuk test dibuat otomatis saat volume database pertama kali dibuat.
 
-Semua sekaligus (API menjalankan migrasi sendiri saat mulai):
+Semua sekaligus (API menjalankan migrasi sendiri saat mulai; service `worker` mengirim email dari antrean):
 
 ```
 docker compose up --build
@@ -46,13 +46,13 @@ Saat ngoding (tiap perintah `npm` di terminal sendiri):
 docker compose up -d db redis mailpit
 cd apps/api && npx prisma migrate dev
 cd apps/api && npm run start:dev
-cd apps/api && npm run start:worker     # mulai sesi 2
+cd apps/api && npm run start:worker
 cd apps/web && npm run dev
 ```
 
-Kalau API atau web dari Docker masih jalan, hentikan dulu supaya port 3000 dan 3001 kosong: `docker compose stop api web`.
+Kalau API atau web dari Docker masih jalan, hentikan dulu supaya port 3000 dan 3001 kosong dan email tidak diambil dua worker: `docker compose stop api worker web`.
 
-Test dan cek (sama seperti di GitHub Actions; butuh service `db` jalan):
+Test dan cek (sama seperti di GitHub Actions):
 
 ```
 npm run typecheck
@@ -60,7 +60,7 @@ npm test
 npm run build
 ```
 
-Test API memakai database `todo_test`, bukan database utama. Hapus semua data database: `docker compose down -v`.
+Test API butuh service `db`, `redis`, dan `mailpit` jalan. Test memakai database `todo_test` dan Redis database nomor 1, bukan data development. Hapus semua data database: `docker compose down -v`.
 
 Mobile (HP dan Mac di WiFi yang sama; isi `EXPO_PUBLIC_API_URL` dengan IP Mac):
 

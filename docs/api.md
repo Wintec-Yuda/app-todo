@@ -88,7 +88,9 @@ Semua error memakai bentuk bawaan NestJS ditambah code, yang diterjemahkan oleh 
 | `INVALID_CREDENTIALS` | 401 | Email atau password salah |
 | `UNAUTHORIZED` | 401 | Token tidak ada atau habis |
 | `EMAIL_NOT_VERIFIED` | 403 | Login dengan email yang belum diverifikasi |
+| `NOT_FOUND` | 404 | Alamat endpoint tidak ada |
 | `TASK_NOT_FOUND` | 404 | Tugas tidak ada atau milik user lain |
 | `EMAIL_TAKEN` | 409 | Register dengan email yang sudah terverifikasi |
+| `PAYLOAD_TOO_LARGE` | 413 | Body melebihi batas ukuran |
 | `TOO_MANY_REQUESTS` | 429 | Melewati batas request |
 | `INTERNAL_ERROR` | 500 | Error server; detail tidak dikirim ke client |
