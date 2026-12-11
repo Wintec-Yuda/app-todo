@@ -105,6 +105,10 @@ Sesi 7 (2026-12-11):
 - Dicek manual lewat Docker (api, worker, web di-build ulang) dengan dua tab: tambah, centang, hapus saat detail terbuka, dan API dimatikan lalu dinyalakan ("Menyambung lagi…" tampil, lalu daftar dimuat ulang).
 - Belum ada: koneksi di perangkat lain tidak diputus saat logout atau reset password; berhenti sendiri paling lama 15 menit kemudian (dicatat di docs/realtime.md).
 
+Sebelum sesi 8 (2026-12-11, pesan user):
+- Cek mobile (sesi 8, 9, dan seterusnya) memakai iPhone Simulator dari Xcode, bukan HP fisik atau Android. Syarat "di HP" pada sesi mobile dicek di iPhone Simulator.
+- Kondisi Mac saat dicatat: Xcode 27.2 terpasang, tetapi komponen simulator belum ada (`xcrun simctl` gagal: CoreSimulator tidak ditemukan) dan lisensi Xcode belum disetujui. User perlu menjalankan `sudo xcodebuild -license accept`, `sudo xcodebuild -runFirstLaunch`, dan `xcodebuild -downloadPlatform iOS` sebelum sesi 8. Di awal sesi 8, cek dulu dengan `xcrun simctl list devices available`.
+
 ## Usulan untuk template
 
 - README: masukkan repo GitHub (dan `gh` atau cara push) ke daftar alat sesi 1, karena syarat selesai sesi 1 adalah test lulus di Actions.
