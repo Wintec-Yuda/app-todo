@@ -14,7 +14,7 @@ Sesi berikutnya: **10**
 - [x] 8. Mobile: akun
 - [x] 9. Mobile: tugas dan realtime
 - [ ] Cek user di HP Android (Expo Go) setelah sesi 9: akun dan tugas
-- [ ] 10. Rilis 1
+- [ ] 10. Rilis 1 (bagian AI selesai; menunggu video demo, cek di HP, dan keputusan Maestro, lihat catatan sesi 10)
 
 ## Rilis 2
 
@@ -139,6 +139,14 @@ Sesi 9 (2026-12-11):
 - Code review (plugin Engineering): satu perbaikan, Batal saat Simpan masih berjalan membuat `router.back()` dipanggil dua kali; sekarang hanya kalau layar masih terbuka (ada test).
 - Belum: Maestro (E2E mobile, docs/testing.md) belum dipasang; dijalankan manual sebelum rilis, jadi masuk sesi 10. Tampilan di HP belum dicek; menunggu cek user di HP Android (baris di atas).
 
+Sesi 10 (2026-12-11):
+- Daftar cek Rilis 1 yang sudah terpenuhi: typecheck, test (API 142, web 102, mobile 102, shared 12), dan build lulus; `npm audit` 0 celah; `.env` tidak pernah masuk riwayat commit (hanya `.env.example`, tanpa nilai rahasia; semua variabel yang dibaca API ada di sana); clone baru dari GitHub + `.env` dari `.env.example` + `docker compose up --build` langsung jalan (diuji dengan nama proyek `app-todo-fresh` supaya volume database kosong, lalu dihapus).
+- E2E Playwright lulus terhadap stack dari clone baru (daftar, masuk, tambah, selesai, ubah, hapus, dua tab sinkron).
+- Sinkron web dan mobile dicek di tingkat API dengan skrip Node: tugas dari web (cookie) sampai ke klien mobile (`auth.token`) sebagai `task:created`; centang dan hapus dari mobile sampai ke web. Bundle Android (`npx expo export --platform android`) jalan, dan API terbuka lewat IP LAN Mac.
+- README: badge CI, bagian Demo (tiga screenshot web di `docs/images/`), diagram arsitektur (Mermaid), versi 1.0.0. Link video masih "menyusul".
+- Versi dinaikkan ke 1.0.0 di semua `package.json` (root juga). `app.json` sekarang punya `android.package: com.yuda.apptodo` (aturan di tab Rilis; sebelumnya belum ada, Expo Go tidak membutuhkannya).
+- Belum (butuh user): (1) cek di HP Android dengan Expo Go, termasuk sinkron web <-> HP; (2) rekam video demo web dan HP berdampingan, lalu link-nya dimasukkan ke README; (3) Maestro (E2E mobile, docs/testing.md) belum dipasang dan tidak bisa dijalankan tanpa perangkat (simulator tidak dipakai, `adb` tidak ada). Sesudah ketiganya, centang sesi 10 dan beri tag `v1.0.0`.
+
 ## Usulan untuk template
 
 - README: masukkan repo GitHub (dan `gh` atau cara push) ke daftar alat sesi 1, karena syarat selesai sesi 1 adalah test lulus di Actions.
@@ -157,3 +165,5 @@ Sesi 9 (2026-12-11):
 - DevOps: `.dockerignore` yang membuang seluruh folder workspace lain membuat `npm ci -w` di Docker gagal; bawa `package.json` setiap workspace.
 - Testing: sebutkan bahwa cek mobile di iPhone Simulator butuh Xcode, persetujuan lisensi, first launch, dan unduhan runtime iOS (beberapa GB), supaya disiapkan sebelum sesi mobile pertama.
 - Realtime atau Rencana Sesi: di mobile, layar Detail dan Ubah bertumpuk di atas Daftar; sebutkan satu koneksi dan satu daftar bersama untuk semua layar tugas (provider di layout), supaya tidak ada beberapa socket sekaligus.
+- Rilis: tab Testing mewajibkan Maestro sebelum rilis, padahal cek mobile bisa diputuskan tanpa simulator atau emulator; sebutkan di Rencana Sesi perangkat apa yang dipakai Maestro (dan pemasangannya) sebelum sesi rilis.
+- Rilis: aturan nama paket Android perlu masuk syarat sesi mobile pertama (`android.package` di `app.json`), karena Expo Go berjalan tanpanya dan kekurangan ini baru terlihat saat rilis.

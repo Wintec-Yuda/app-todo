@@ -1,6 +1,40 @@
 # app-todo
 
+[![CI](https://github.com/Wintec-Yuda/app-todo/actions/workflows/ci.yml/badge.svg)](https://github.com/Wintec-Yuda/app-todo/actions/workflows/ci.yml)
+
 Todo list untuk web dan mobile dengan satu backend: API (NestJS + Prisma + PostgreSQL), web (Next.js), mobile (Expo). Realtime pakai Socket.IO. Semua jalan lokal, tanpa layanan berbayar.
+
+Versi **1.0.0** (Rilis 1): daftar akun dengan verifikasi email, masuk, lupa password, dan tugas (tambah, ubah, selesai, hapus) yang langsung sinkron antara web dan HP.
+
+## Demo
+
+Video demo (web dan HP berdampingan, memperlihatkan realtime): _menyusul_
+
+| Daftar tugas (web) | Lebar HP (web) | Masuk |
+| --- | --- | --- |
+| ![Daftar tugas di web](docs/images/web-desktop.png) | ![Daftar tugas di lebar HP](docs/images/web-hp.png) | ![Halaman masuk](docs/images/web-login.png) |
+
+## Arsitektur
+
+```mermaid
+flowchart LR
+  web["Web<br/>Next.js :3001"]
+  mobile["Mobile<br/>Expo (HP Android)"]
+  api["API<br/>NestJS :3000<br/>REST /v1 + Socket.IO"]
+  worker["Worker<br/>pengirim email"]
+  db[("PostgreSQL 17")]
+  redis[("Redis<br/>antrean, kode")]
+  mail["Mailpit<br/>:8025"]
+
+  web -- "HTTP (cookie) + WebSocket" --> api
+  mobile -- "HTTP (Bearer) + WebSocket" --> api
+  api -- Prisma --> db
+  api -- "kode verifikasi, antrean email" --> redis
+  redis -- BullMQ --> worker
+  worker -- SMTP --> mail
+```
+
+Semua service selain mobile jalan di Docker Compose. Web dan mobile memakai skema validasi, warna tema, dan teks terjemahan yang sama dari `packages/shared`. Setiap perubahan tugas dikirim API sebagai event ke semua perangkat milik user yang sama, lalu tiap perangkat mengambil ulang daftarnya.
 
 ## Alat yang dibutuhkan
 
