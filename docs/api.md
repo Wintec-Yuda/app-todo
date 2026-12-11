@@ -39,7 +39,9 @@ Rincian token:
 ## Aturan input
 
 - `title`: spasi di ujung dibuang, lalu wajib 1 sampai 100 karakter.
-- `PATCH /tasks/:id`: boleh mengirim `title` saja, `done` saja, atau keduanya; minimal salah satu.
+- `PATCH /tasks/:id`: boleh mengirim `title` saja, `done` saja, atau keduanya; minimal salah satu. Body tanpa keduanya dijawab 400 `VALIDATION_ERROR`. `done` harus boolean, dan `null` ditolak untuk kedua field.
+- `POST /tasks` hanya menerima `title`; tugas baru selalu `done: false`.
+- `:id` yang bukan uuid dijawab sama seperti tugas yang tidak ada: 404 `TASK_NOT_FOUND`.
 - `email`: spasi di ujung dibuang dan dijadikan huruf kecil.
 - `password`: 8 sampai 72 karakter (rinciannya di tab Auth).
 - Tanpa pagination, karena daftar tugas pribadi kecil. App lain dengan data banyak perlu menambahkannya.
@@ -80,6 +82,8 @@ Bentuk satu tugas (tanggal dalam format ISO 8601):
 }
 ```
 
+`photoUrl` selalu `null` di Rilis 1; foto dibuat di Rilis 2.
+
 ## Format error
 
 Semua error memakai bentuk bawaan NestJS ditambah code, yang diterjemahkan oleh client. `message` berupa teks, atau daftar teks untuk error validasi.
@@ -97,7 +101,7 @@ Semua error memakai bentuk bawaan NestJS ditambah code, yang diterjemahkan oleh 
 | `UNAUTHORIZED` | 401 | Token tidak ada atau habis |
 | `EMAIL_NOT_VERIFIED` | 403 | Login dengan email yang belum diverifikasi |
 | `NOT_FOUND` | 404 | Alamat endpoint tidak ada |
-| `TASK_NOT_FOUND` | 404 | Tugas tidak ada atau milik user lain |
+| `TASK_NOT_FOUND` | 404 | Tugas tidak ada, id bukan uuid, atau milik user lain |
 | `EMAIL_TAKEN` | 409 | Register dengan email yang sudah terverifikasi |
 | `PAYLOAD_TOO_LARGE` | 413 | Body melebihi batas ukuran |
 | `TOO_MANY_REQUESTS` | 429 | Melewati batas request |

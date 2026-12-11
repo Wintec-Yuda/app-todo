@@ -6,6 +6,7 @@ import { AppConfigModule } from './config/config.module.js';
 import { HealthModule } from './health/health.module.js';
 import { PrismaModule } from './prisma/prisma.module.js';
 import { RedisModule } from './redis/redis.module.js';
+import { TasksModule } from './tasks/tasks.module.js';
 
 /** Batas umum: 100 request per menit. Endpoint auth memakai batas lebih ketat (5 per menit) lewat @Throttle. */
 export const DEFAULT_THROTTLE = { ttl: 60_000, limit: 100 };
@@ -18,6 +19,7 @@ export const DEFAULT_THROTTLE = { ttl: 60_000, limit: 100 };
     RedisModule,
     HealthModule,
     AuthModule,
+    TasksModule,
   ],
   providers: [
     // useExisting supaya test bisa mengganti ThrottlerGuard lewat overrideProvider.

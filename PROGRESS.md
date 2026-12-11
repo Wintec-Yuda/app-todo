@@ -1,13 +1,13 @@
 # Progress
 
-Sesi berikutnya: **4**
+Sesi berikutnya: **5**
 
 ## Rilis 1
 
 - [x] 1. Setup repo, Docker, Prisma, GitHub Actions, keamanan dasar, /health
 - [x] 2. BE: register, verifikasi email, Redis, worker
 - [x] 3. BE: login, token, refresh token, logout, lupa password
-- [ ] 4. BE: CRUD tugas
+- [x] 4. BE: CRUD tugas
 - [ ] 5. Web: akun
 - [ ] 6. Web: tugas
 - [ ] 7. Realtime di BE dan web
@@ -57,6 +57,16 @@ Sesi 3 (2026-12-11):
 - Test: `createTestApp({ imports: [...] })` bisa memasang modul khusus test. `auth-session.e2e-spec.ts` memakai controller uji `/v1/test-protected` untuk mengetes guard. `FakeMailQueue.lastCodeFor(email, type)` bisa disaring per jenis email.
 - Paket baru: `@nestjs/jwt` 12 dan `cookie-parser`, keduanya tanpa install script; `npm audit` bersih. Dicek manual lewat Docker: daftar, verifikasi (cookie), refresh, lupa password lewat Mailpit, reset, refresh lama ditolak, lalu login dengan password baru.
 - Belum ada: baris `refresh_tokens` yang sudah dicabut atau kedaluwarsa tidak pernah dihapus. Ini tidak ada di docs; bisa ditambahkan kalau tabelnya membesar.
+
+Sesi 4 (2026-12-11):
+- Endpoint: `GET/POST /v1/tasks`, `GET/PATCH/DELETE /v1/tasks/:id` di `src/tasks/`. Semua memakai `AccessTokenGuard` dan batas umum 100 per menit.
+- Hak akses: setiap query memakai `where: { id, userId }` dalam satu query (`findFirst`, `updateManyAndReturn`, `deleteMany`), jadi tidak ada jeda antara cek pemilik dan ubah. Tugas milik user lain, tidak ada, atau id bukan uuid dijawab 404 `TASK_NOT_FOUND` yang sama.
+- Urutan daftar: `done` naik, `createdAt` turun, lalu `id` supaya urutan tetap kalau waktunya sama.
+- Bentuk response lewat `toTaskView()` di `tasks.service.ts`; `photoUrl` selalu `null` sampai sesi 12. Sesi 7 (realtime) bisa memakai `TaskView` yang sama untuk isi event.
+- `UpdateTaskDto` memakai `ValidateIf` (bukan `IsOptional`) supaya `null` ditolak. Syarat "minimal title atau done" dicek di controller dengan `BadRequestException([...])`, jadi bentuknya sama dengan error validasi. Aturan ini ditambahkan ke docs/api.md.
+- Test: `test/tasks.e2e-spec.ts` (20 test). Dicek manual lewat Docker: daftar, verifikasi, tambah, tandai selesai, daftar, PATCH kosong ditolak, tanpa token ditolak, hapus.
+- Tidak ada paket baru; `npm audit` bersih.
+- Di Mac ini `python3` belum bisa dipakai sebelum lisensi Xcode disetujui (`sudo xcodebuild -license`). Untuk skrip kecil pakai `node`.
 
 ## Usulan untuk template
 
