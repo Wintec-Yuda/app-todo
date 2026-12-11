@@ -28,6 +28,14 @@ Semua endpoint REST diawali `/v1`, misalnya `/v1/auth/login`. Perubahan yang mer
 
 Login web menyimpan token di cookie httpOnly. Mobile mengirim header `X-Client: mobile` dan menerima kedua token di body. Logout mencabut refresh token (mobile mengirimnya di body) dan menghapus cookie web.
 
+Rincian token:
+
+- Web: cookie `access_token` (path `/`, 15 menit) dan `refresh_token` (path `/v1/auth`, 7 hari), keduanya httpOnly dan `SameSite=Lax`. Atribut Secure hanya dipasang kalau `WEB_ORIGIN` memakai https.
+- Mobile: access token dikirim di header `Authorization: Bearer <accessToken>`; refresh token dikirim di body `/auth/refresh` dan `/auth/logout`.
+- Web hanya membaca refresh token dari cookie, mobile hanya dari body.
+- Refresh yang gagal di web juga menghapus kedua cookie.
+- Logout selalu menjawab 204, juga tanpa token atau dengan token yang sudah tidak berlaku. Logout mencabut sesi perangkat itu saja.
+
 ## Aturan input
 
 - `title`: spasi di ujung dibuang, lalu wajib 1 sampai 100 karakter.
@@ -54,7 +62,7 @@ Login web menyimpan token di cookie httpOnly. Mobile mengirim header `X-Client: 
 | POST /auth/verify-email | 200 | sama seperti login, web atau mobile |
 | POST /auth/resend-code | 204 | kosong, juga untuk email yang tidak terdaftar |
 | POST /auth/google | 200 | sama seperti login, web atau mobile |
-| POST /auth/refresh | 200 | mobile: { accessToken, refreshToken }; web: cookie baru |
+| POST /auth/refresh | 200 | mobile: `{ accessToken, refreshToken }`; web: cookie baru dan body `{}` |
 | POST /auth/forgot-password | 204 | kosong |
 | POST /auth/verify-reset-code | 200 | { resetToken } |
 | POST /auth/reset-password | 204 | kosong |

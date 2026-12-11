@@ -15,4 +15,15 @@ describe('renderMail', () => {
     expect(mail.text).toContain('987654');
     expect(mail.text).toContain('10 minutes');
   });
+
+  it('membuat email kode reset password dalam kedua bahasa', () => {
+    const id = renderMail({ type: 'reset-password', to: 'a@b.c', code: '246810', lang: 'id' });
+    expect(id.subject).toBe('Kode reset password App Todo');
+    expect(id.text).toContain('246810');
+    expect(id.html).toContain('246810');
+
+    const en = renderMail({ type: 'reset-password', to: 'a@b.c', code: '135791', lang: 'en' });
+    expect(en.subject).toBe('Your App Todo password reset code');
+    expect(en.text).toContain('10 minutes');
+  });
 });

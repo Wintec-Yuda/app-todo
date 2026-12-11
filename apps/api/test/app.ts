@@ -1,3 +1,4 @@
+import type { Type } from '@nestjs/common';
 import { Test } from '@nestjs/testing';
 import type { NestExpressApplication } from '@nestjs/platform-express';
 import { ThrottlerGuard } from '@nestjs/throttler';
@@ -15,11 +16,15 @@ export interface TestAppOptions {
   throttle?: boolean;
   /** Ganti antrean email, misalnya dengan FakeMailQueue. Kalau kosong, antrean BullMQ asli dipakai. */
   mailQueue?: Pick<MailQueue, 'enqueue'>;
+  /** Modul tambahan khusus test, misalnya controller uji untuk AccessTokenGuard. */
+  imports?: Type[];
 }
 
 /** Membuat app persis seperti main.ts, untuk test e2e. */
 export async function createTestApp(options: TestAppOptions = {}): Promise<NestExpressApplication> {
-  let builder = Test.createTestingModule({ imports: [AppModule] });
+  let builder = Test.createTestingModule({
+    imports: [AppModule, ...(options.imports ?? [])],
+  });
   if (options.throttle === false) {
     builder = builder.overrideProvider(ThrottlerGuard).useValue({ canActivate: () => true });
   }
@@ -41,14 +46,14 @@ export class FakeMailQueue implements Pick<MailQueue, 'enqueue'> {
     this.jobs.push(job);
   }
 
-  lastCodeFor(email: string): string {
-    const job = this.jobs.findLast((j) => j.to === email);
+  lastCodeFor(email: string, type?: MailJob['type']): string {
+    const job = this.jobs.findLast((j) => j.to === email && (!type || j.type === type));
     if (!job) throw new Error(`Tidak ada email untuk ${email}`);
     return job.code;
   }
 
-  countFor(email: string): number {
-    return this.jobs.filter((j) => j.to === email).length;
+  countFor(email: string, type?: MailJob['type']): number {
+    return this.jobs.filter((j) => j.to === email && (!type || j.type === type)).length;
   }
 }
 

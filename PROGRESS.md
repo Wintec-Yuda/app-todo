@@ -1,12 +1,12 @@
 # Progress
 
-Sesi berikutnya: **3**
+Sesi berikutnya: **4**
 
 ## Rilis 1
 
 - [x] 1. Setup repo, Docker, Prisma, GitHub Actions, keamanan dasar, /health
 - [x] 2. BE: register, verifikasi email, Redis, worker
-- [ ] 3. BE: login, token, refresh token, logout, lupa password
+- [x] 3. BE: login, token, refresh token, logout, lupa password
 - [ ] 4. BE: CRUD tugas
 - [ ] 5. Web: akun
 - [ ] 6. Web: tugas
@@ -47,6 +47,17 @@ Sesi 2 (2026-12-11):
 - Test: `createTestApp({ throttle: false, mailQueue: new FakeMailQueue() })` dan `resetData(app)` di `test/app.ts`. Redis test memakai database nomor 1. Test worker mengirim email sungguhan ke Mailpit, jadi `redis` dan `mailpit` harus jalan (di Actions sudah ditambahkan sebagai service).
 - Service `worker` ada di `docker-compose.yml` (image `app-todo-api`, perintah `node dist/worker.js`). Dicek manual: register lewat Docker, kode masuk di Mailpit, verifikasi berhasil.
 
+Sesi 3 (2026-12-11):
+- Endpoint baru: `login`, `refresh`, `logout`, `forgot-password`, `verify-reset-code`, `reset-password`. `verify-email` sekarang menjawab seperti login (cookie web atau token di body mobile).
+- Batas 5 per menit (`AUTH_THROTTLE`) dipasang di login, register, verify-email, resend-code, forgot-password, verify-reset-code, dan reset-password. Refresh dan logout memakai batas umum.
+- Token: `TokenService` (`token.service.ts`). JWT HS256 dari `@nestjs/jwt` dengan `JWT_SECRET`, isinya `{ sub }`. Refresh token disimpan sebagai hash SHA-256 di `refresh_tokens`. Satu login membuat satu `family_id`; token lama dalam 10 detik tetap ditukar selama family masih aktif, dan sesudah 10 detik seluruh family dicabut.
+- Cookie web dan header mobile diatur di `session-transport.ts`: cookie `access_token` (path `/`) dan `refresh_token` (path `/v1/auth`). Mobile memakai `Authorization: Bearer`. Web hanya membaca cookie, mobile hanya membaca body. Rincian ini ditambahkan ke docs/api.md, termasuk body web `/auth/refresh` = `{}`.
+- Sesi 4: endpoint tugas memakai `@UseGuards(AccessTokenGuard)` dan `@CurrentUser()` dari `auth/access-token.guard.ts`, lalu `imports: [AuthModule]` di modul tugas. Guard menjawab 401 `UNAUTHORIZED`.
+- resetToken disimpan di Redis (`ResetTokenService`, kunci `reset-token:<hash>`, 10 menit, `GETDEL` supaya sekali pakai). Email `reset-password` sudah ada dalam bahasa id dan en.
+- Test: `createTestApp({ imports: [...] })` bisa memasang modul khusus test. `auth-session.e2e-spec.ts` memakai controller uji `/v1/test-protected` untuk mengetes guard. `FakeMailQueue.lastCodeFor(email, type)` bisa disaring per jenis email.
+- Paket baru: `@nestjs/jwt` 12 dan `cookie-parser`, keduanya tanpa install script; `npm audit` bersih. Dicek manual lewat Docker: daftar, verifikasi (cookie), refresh, lupa password lewat Mailpit, reset, refresh lama ditolak, lalu login dengan password baru.
+- Belum ada: baris `refresh_tokens` yang sudah dicabut atau kedaluwarsa tidak pernah dihapus. Ini tidak ada di docs; bisa ditambahkan kalau tabelnya membesar.
+
 ## Usulan untuk template
 
 - README: masukkan repo GitHub (dan `gh` atau cara push) ke daftar alat sesi 1, karena syarat selesai sesi 1 adalah test lulus di Actions.
@@ -54,3 +65,4 @@ Sesi 2 (2026-12-11):
 - Rencana Sesi: sebutkan bahwa versi `latest` di npm bisa berupa rc atau belum didukung alat lain, jadi cek dist-tag dan kecocokan versi sebelum memasang.
 - Rencana Sesi: kalau satu alur dibagi ke dua sesi (verifikasi email di sesi 2, tokennya di sesi 3), tulis jawaban sementara di sesi pertama supaya tidak perlu ditebak.
 - Testing: sebutkan cara mematikan throttler di test integration (endpoint auth hanya 5 request per menit, sedangkan test butuh lebih banyak).
+- Testing: sediakan cara mengetes guard endpoint yang perlu token sebelum endpoint itu ada (misalnya controller khusus test), kalau auth dan endpoint yang dilindungi dikerjakan di sesi berbeda.

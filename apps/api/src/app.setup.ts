@@ -1,6 +1,7 @@
 import { RequestMethod, ValidationPipe } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import type { NestExpressApplication } from '@nestjs/platform-express';
+import cookieParser from 'cookie-parser';
 import helmet from 'helmet';
 import { ApiExceptionFilter } from './common/api-exception.filter.js';
 import type { Env } from './config/env.js';
@@ -22,6 +23,8 @@ export function configureApp(app: NestExpressApplication): void {
     origin: [config.get('WEB_ORIGIN', { infer: true })],
     credentials: true,
   });
+  // Membaca cookie token web (docs/auth.md). Cookie tidak ditandatangani; isinya sudah token.
+  app.use(cookieParser());
   app.useBodyParser('json', { limit: JSON_BODY_LIMIT });
   app.useBodyParser('urlencoded', { limit: JSON_BODY_LIMIT, extended: false });
   app.setGlobalPrefix('v1', {

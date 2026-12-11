@@ -60,7 +60,7 @@ Mobile memakai `@react-native-google-signin/google-signin` dengan development bu
 
 - Saat API menjawab 401, client memanggil `/auth/refresh` sekali, lalu mengulang request.
 - Setiap refresh memberi refresh token baru berumur 7 hari, jadi user yang aktif tidak perlu login ulang.
-- Refresh token lama yang dipakai lagi mencabut seluruh sesi itu; ada toleransi 10 detik untuk request bersamaan.
+- Refresh token lama yang dipakai lagi mencabut seluruh sesi itu; ada toleransi 10 detik untuk request bersamaan. Dalam 10 detik itu token lama masih ditukar dengan token baru, asalkan sesinya belum dicabut (misalnya oleh logout).
 - Logout mencabut refresh token.
 
 ## Lupa password
