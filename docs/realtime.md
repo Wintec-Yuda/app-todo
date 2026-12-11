@@ -21,6 +21,7 @@ Socket.IO hanya memberi kabar; data tetap diambil lewat REST.
 - Event dikirim hanya kalau perubahan berhasil disimpan, ke semua koneksi milik user itu (termasuk perangkat yang membuat perubahan).
 - Client mengambil ulang daftar setiap kali tersambung, juga yang pertama, supaya perubahan sebelum tersambung tidak terlewat. Event yang datang selama daftar diambil digabung menjadi satu pengambilan lagi.
 - Tugas yang sedang dicentang atau dihapus di perangkat ini dan belum dijawab API memakai versi lokal saat daftar diambil ulang.
+- Mobile: satu koneksi untuk semua layar tugas (Daftar, Detail, Tambah, Ubah), karena layar-layar itu bertumpuk di stack. Saat aplikasi masuk background koneksi diputus; saat dibuka lagi, koneksi baru dibuka dan daftar diambil ulang begitu tersambung. Token dibaca ulang setiap kali menyambung.
 - Logout hanya memutus koneksi di perangkat itu. Koneksi di perangkat lain (juga setelah reset password) tetap jalan sampai access token-nya habis, paling lama 15 menit, lalu refresh-nya ditolak.
 
 **Catatan untuk app lain:** susunan ini untuk satu server API. Kalau server API lebih dari satu, tambahkan Redis adapter untuk Socket.IO.

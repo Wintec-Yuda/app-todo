@@ -1,5 +1,5 @@
 import { secureStore } from '@/test/secure-store';
-import { ApiError, api, hasStoredSession, SessionExpiredError } from './api';
+import { ApiError, api, hasStoredSession, isTaskGone, SessionExpiredError, sortTasks, type Task } from './api';
 
 function json(status: number, body?: unknown): Response {
   return new Response(body === undefined ? null : JSON.stringify(body), {
@@ -141,5 +141,53 @@ describe('klien API mobile', () => {
     fetchMock.mockRejectedValueOnce(new TypeError('offline'));
     await api.logout();
     expect(secureStore.size).toBe(0);
+  });
+});
+
+describe('klien API mobile: tugas', () => {
+  const base: Task = {
+    id: 't1',
+    title: 'Belajar PRD',
+    done: false,
+    photoUrl: null,
+    createdAt: '2026-12-11T05:00:00.000Z',
+    updatedAt: '2026-12-11T05:00:00.000Z',
+  };
+
+  beforeEach(() => {
+    fetchMock.mockReset();
+    storeTokens();
+  });
+
+  it('tambah, ubah, dan hapus memakai endpoint dan body dari docs/api.md', async () => {
+    fetchMock
+      .mockResolvedValueOnce(json(201, base))
+      .mockResolvedValueOnce(json(200, { ...base, done: true }))
+      .mockResolvedValueOnce(new Response(null, { status: 204 }));
+
+    await expect(api.createTask('Belajar PRD')).resolves.toEqual(base);
+    await expect(api.updateTask('t1', { done: true })).resolves.toMatchObject({ done: true });
+    await expect(api.deleteTask('t1')).resolves.toBeUndefined();
+
+    expect(sent(0)).toMatchObject({ url: 'http://localhost:3000/v1/tasks', method: 'POST', body: { title: 'Belajar PRD' } });
+    expect(sent(1)).toMatchObject({ url: 'http://localhost:3000/v1/tasks/t1', method: 'PATCH', body: { done: true } });
+    expect(sent(2)).toMatchObject({ url: 'http://localhost:3000/v1/tasks/t1', method: 'DELETE', body: undefined });
+    for (const call of [0, 1, 2]) expect(sent(call).headers.Authorization).toBe('Bearer akses-1');
+  });
+
+  it('id dikodekan di URL', async () => {
+    fetchMock.mockResolvedValueOnce(json(404, { code: 'TASK_NOT_FOUND' }));
+    const error = await api.deleteTask('../auth/logout').catch((e: unknown) => e);
+    expect(sent(0).url).toBe('http://localhost:3000/v1/tasks/..%2Fauth%2Flogout');
+    expect(isTaskGone(error)).toBe(true);
+    expect(isTaskGone(new ApiError(404, 'NOT_FOUND'))).toBe(false);
+  });
+
+  it('sortTasks: belum selesai di atas, lalu terbaru, lalu id', () => {
+    const a = { ...base, id: 'a', createdAt: '2026-12-11T05:00:00.000Z' };
+    const b = { ...base, id: 'b', createdAt: '2026-12-11T06:00:00.000Z' };
+    const c = { ...base, id: 'c', createdAt: '2026-12-11T06:00:00.000Z' };
+    const d = { ...base, id: 'd', done: true, createdAt: '2026-12-11T09:00:00.000Z' };
+    expect(sortTasks([d, a, c, b]).map((x) => x.id)).toEqual(['b', 'c', 'a', 'd']);
   });
 });

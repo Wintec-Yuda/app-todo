@@ -3,8 +3,33 @@ import { ActivityIndicator, Pressable, StyleSheet, Text } from 'react-native';
 import { CONTROL_HEIGHT, palette, radius, space } from '@/theme';
 
 /**
- * Tombol utama (latar biru) atau sekunder (garis). Nonaktif saat form belum benar,
- * dan menampilkan indikator berputar saat mengirim (docs/ui-ux.md, Kondisi).
+ * - `primary`: latar biru (aksi utama).
+ * - `secondary`: garis, teks biru (misalnya Coba lagi).
+ * - `plain`: garis, teks biasa (Batal di konfirmasi hapus).
+ * - `danger`: latar merah (Hapus di konfirmasi).
+ * - `danger-outline`: garis, teks merah (Hapus di Detail).
+ */
+export type ButtonVariant = 'primary' | 'secondary' | 'plain' | 'danger' | 'danger-outline';
+
+const FILLED: Record<ButtonVariant, boolean> = {
+  primary: true,
+  danger: true,
+  secondary: false,
+  plain: false,
+  'danger-outline': false,
+};
+
+const TEXT: Record<ButtonVariant, string> = {
+  primary: palette.onPrimary,
+  danger: palette.onPrimary,
+  secondary: palette.primary,
+  plain: palette.foreground,
+  'danger-outline': palette.danger,
+};
+
+/**
+ * Tombol. Nonaktif saat form belum benar, dan menampilkan indikator berputar saat mengirim
+ * (docs/ui-ux.md, Kondisi). `icon` tampil di kiri teks, misalnya + pada Tambah tugas.
  */
 export function Button({
   children,
@@ -12,16 +37,18 @@ export function Button({
   disabled = false,
   loading = false,
   variant = 'primary',
+  icon,
 }: {
   children: ReactNode;
   onPress: () => void;
   disabled?: boolean;
   loading?: boolean;
-  variant?: 'primary' | 'secondary';
+  variant?: ButtonVariant;
+  icon?: (color: string) => ReactNode;
 }) {
   const inactive = disabled || loading;
-  const primary = variant === 'primary';
-  const textColor = inactive && primary ? palette.muted : primary ? palette.onPrimary : palette.primary;
+  const filled = FILLED[variant];
+  const textColor = inactive && filled ? palette.muted : TEXT[variant];
   return (
     <Pressable
       accessibilityRole="button"
@@ -30,12 +57,12 @@ export function Button({
       onPress={onPress}
       style={({ pressed }) => [
         styles.base,
-        primary ? styles.primary : styles.secondary,
-        inactive && primary && styles.disabled,
+        filled ? { backgroundColor: variant === 'danger' ? palette.danger : palette.primary } : styles.outline,
+        inactive && filled && styles.disabled,
         pressed && styles.pressed,
       ]}
     >
-      {loading && <ActivityIndicator color={textColor} testID="button-spinner" />}
+      {loading ? <ActivityIndicator color={textColor} testID="button-spinner" /> : icon?.(textColor)}
       <Text style={[styles.label, { color: textColor }]}>{children}</Text>
     </Pressable>
   );
@@ -60,8 +87,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: space.sm,
   },
-  primary: { backgroundColor: palette.primary },
-  secondary: { borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface },
+  outline: { borderWidth: 1, borderColor: palette.border, backgroundColor: palette.surface },
   disabled: { backgroundColor: palette.disabled },
   pressed: { opacity: 0.8 },
   label: { fontSize: 16, fontWeight: '600' },

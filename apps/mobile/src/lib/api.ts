@@ -175,7 +175,28 @@ export const api = {
   resetPassword: (resetToken: string, newPassword: string) =>
     request<void>('/auth/reset-password', { method: 'POST', body: { resetToken, newPassword } }),
   listTasks: () => authed<Task[]>('/tasks', { method: 'GET' }),
+  createTask: (title: string) => authed<Task>('/tasks', { method: 'POST', body: { title } }),
+  updateTask: (id: string, changes: { title?: string; done?: boolean }) =>
+    authed<Task>(`/tasks/${encodeURIComponent(id)}`, { method: 'PATCH', body: changes }),
+  deleteTask: (id: string) => authed<void>(`/tasks/${encodeURIComponent(id)}`, { method: 'DELETE' }),
 };
+
+/** Tugas sudah tidak ada (dihapus di perangkat lain). */
+export function isTaskGone(error: unknown): boolean {
+  return error instanceof ApiError && error.code === 'TASK_NOT_FOUND';
+}
+
+/**
+ * Urutan daftar sama dengan API dan web: belum selesai di atas, lalu yang terbaru, lalu id.
+ * Dipakai lagi sesudah perubahan supaya urutan tidak perlu dimuat ulang.
+ */
+export function sortTasks(tasks: Task[]): Task[] {
+  // Perbandingan string biasa (bukan localeCompare), supaya sama dengan urutan uuid dan tanggal ISO di Postgres.
+  const compare = (x: string, y: string) => (x < y ? -1 : x > y ? 1 : 0);
+  return [...tasks].sort(
+    (a, b) => Number(a.done) - Number(b.done) || compare(b.createdAt, a.createdAt) || compare(a.id, b.id),
+  );
+}
 
 /** Ada token tersimpan: aplikasi langsung membuka daftar tugas, yang lalu memeriksa sesinya ke API. */
 export async function hasStoredSession(): Promise<boolean> {

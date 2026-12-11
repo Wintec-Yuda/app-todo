@@ -1,6 +1,6 @@
 # Progress
 
-Sesi berikutnya: **9**
+Sesi berikutnya: **10**
 
 ## Rilis 1
 
@@ -12,7 +12,7 @@ Sesi berikutnya: **9**
 - [x] 6. Web: tugas
 - [x] 7. Realtime di BE dan web
 - [x] 8. Mobile: akun
-- [ ] 9. Mobile: tugas dan realtime
+- [x] 9. Mobile: tugas dan realtime
 - [ ] Cek user di HP Android (Expo Go) setelah sesi 9: akun dan tugas
 - [ ] 10. Rilis 1
 
@@ -127,6 +127,18 @@ Sesi 8 (2026-12-11):
 - Cek di iPhone Simulator (iPhone 18 Pro, iOS 27.2, Expo Go, API dari `docker compose`): Daftar akun baru -> kode dari Mailpit -> Verifikasi -> langsung ke Tugas saya; Pengaturan > Keluar -> Login; Lupa password -> kode reset dari Mailpit -> Password baru -> Login menampilkan "Password sudah diganti" -> masuk dengan password baru berhasil. Lewat API: password lama 401, password baru 200. Validasi form (error setelah blur, tombol mati sampai isian benar) dan papan angka di kolom kode sesuai mockup.
 - Catatan simulator: boot pertama sangat lambat, `expo start --ios` gagal karena `simctl openurl` timeout; jalan dengan membuka Expo Go dulu (`xcrun simctl launch <udid> host.exp.Exponent`) lalu `xcrun simctl openurl <udid> exp://127.0.0.1:8081`. Ketikan di simulator kadang tertunda atau hilang, jadi cek isi kolom sebelum menekan tombol. Tombol gear Expo Go menutupi menu kanan atas; geser dulu (hanya ada di development).
 
+Sesi 9 (2026-12-11):
+- Route tugas: `src/app/tasks/` dengan `_layout.tsx` (Stack + `TasksProvider` + pesan singkat), `index` (Daftar), `new` (Tambah), `[id]/index` (Detail), `[id]/edit` (Ubah). Isi layar di `screens/tasks.tsx`, `task-form.tsx` (`NewTaskScreen`, `EditTaskScreen`), `task-detail.tsx`.
+- `lib/tasks-store.tsx` (`TasksProvider`, `useTasks`, `useTask(id)`): satu daftar dan satu koneksi realtime untuk semua layar tugas. Detail dan Ubah membaca tugas dari daftar itu (tidak memanggil `GET /tasks/:id`); kalau tugas hilang dari daftar, `gone` -> "Tugas sudah dihapus" lalu `router.dismissTo('/tasks')` setelah 1,5 detik (`use-gone-redirect.ts`). Sesi 13 (deeplink) perlu menambah `api.getTask` untuk Detail yang dibuka langsung tanpa daftar.
+- Perilaku sama dengan web: centang dan hapus langsung mengubah daftar lalu dikembalikan kalau gagal (`pending` dipertahankan saat sinkron), tambah dan ubah menunggu API. Hapus dari Detail langsung kembali ke daftar; kalau gagal, tugas muncul lagi dengan pesan. Pesan singkat dipasang di layout, jadi tetap terlihat walau layar berpindah. Form Ubah diisi sekali saat dibuka, jadi perubahan dari perangkat lain tidak menimpa ketikan.
+- Realtime: `lib/realtime.ts` sama dengan web, tetapi `auth` berupa fungsi yang membaca access token terbaru setiap kali menyambung (tidak perlu mengubah `socket.auth` sesudah refresh). `useRealtime` memutus koneksi saat AppState `background` dan membuka koneksi baru saat `active` (lalu daftar diambil ulang); `inactive` tidak memutus. Dicatat di docs/realtime.md.
+- Komponen: `Button` punya varian `plain`, `danger`, `danger-outline` dan prop `icon`. `components/task-parts.tsx`: `TaskCheckbox` (area ketuk 44 px), `StatusBadge`, `ReconnectingNotice`, `ConfirmDeleteSheet` (dari bawah layar), `Toast`, `TasksToast`. Ikon baru: pensil, tempat sampah, plus, panah kiri.
+- Test: `test/socket.ts` (`FakeSocket`, socket.io-client di-mock di `setup.tsx` untuk semua test) dan `renderTasks(ui)` di `test/render.tsx`. Test baru: realtime (11, termasuk background/active), daftar (17), Tambah/Ubah (12), Detail (8), klien API tugas (3). Total mobile 102, API 142, web 102, shared 12.
+- Paket baru: `socket.io-client` 4.8.4 di mobile (tanpa install script); `npm audit` bersih. Bundle Android (`npx expo export --platform android`) jalan, jadi socket.io-client terbaca Metro. Image api dan web di-build ulang.
+- Dicek langsung ke API di Docker dengan skrip Node (bukan HP): token mobile lewat `auth.token` dan cookie web tersambung bersamaan; tugas dari web sampai ke mobile sebagai `task:created` dan ada di `GET /tasks` mobile; centang dan hapus dari mobile sampai ke web; token salah ditolak `UNAUTHORIZED`.
+- Code review (plugin Engineering): satu perbaikan, Batal saat Simpan masih berjalan membuat `router.back()` dipanggil dua kali; sekarang hanya kalau layar masih terbuka (ada test).
+- Belum: Maestro (E2E mobile, docs/testing.md) belum dipasang; dijalankan manual sebelum rilis, jadi masuk sesi 10. Tampilan di HP belum dicek; menunggu cek user di HP Android (baris di atas).
+
 ## Usulan untuk template
 
 - README: masukkan repo GitHub (dan `gh` atau cara push) ke daftar alat sesi 1, karena syarat selesai sesi 1 adalah test lulus di Actions.
@@ -144,3 +156,4 @@ Sesi 8 (2026-12-11):
 - DevOps: Expo hanya membaca `.env` di folder app mobile, bukan `.env` root; tulis variabel `EXPO_PUBLIC_*` di sana (atau beri nilai bawaan untuk simulator).
 - DevOps: `.dockerignore` yang membuang seluruh folder workspace lain membuat `npm ci -w` di Docker gagal; bawa `package.json` setiap workspace.
 - Testing: sebutkan bahwa cek mobile di iPhone Simulator butuh Xcode, persetujuan lisensi, first launch, dan unduhan runtime iOS (beberapa GB), supaya disiapkan sebelum sesi mobile pertama.
+- Realtime atau Rencana Sesi: di mobile, layar Detail dan Ubah bertumpuk di atas Daftar; sebutkan satu koneksi dan satu daftar bersama untuk semua layar tugas (provider di layout), supaya tidak ada beberapa socket sekaligus.

@@ -1,6 +1,7 @@
 import '@/lib/i18n';
 import { resetTokenCache } from '@/lib/token-store';
 import { router } from './router';
+import { sockets } from './socket';
 
 // Router Expo ditiru: test memeriksa ke mana layar berpindah, tanpa navigator sungguhan.
 jest.mock('expo-router', () => {
@@ -24,6 +25,11 @@ jest.mock('expo-secure-store', () => {
   };
 });
 
+// Socket.IO ditiru: test mengendalikan sisi server lewat FakeSocket (test/socket.ts).
+jest.mock('socket.io-client', () => ({
+  io: jest.requireActual<typeof import('./socket')>('./socket').fakeIo,
+}));
+
 jest.mock('react-native-safe-area-context', () => require('react-native-safe-area-context/jest/mock').default);
 
 beforeEach(async () => {
@@ -31,4 +37,5 @@ beforeEach(async () => {
   secureStore.clear();
   resetTokenCache();
   for (const fn of Object.values(router)) fn.mockReset();
+  sockets.length = 0;
 });
