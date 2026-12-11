@@ -1,0 +1,78 @@
+# app-todo
+
+Todo list untuk web dan mobile dengan satu backend: API (NestJS + Prisma + PostgreSQL), web (Next.js), mobile (Expo). Realtime pakai Socket.IO. Semua jalan lokal, tanpa layanan berbayar.
+
+## Alat yang dibutuhkan
+
+| Alat | Dipakai mulai | Cara pasang |
+| --- | --- | --- |
+| Git | Sesi 1 | Homebrew atau bawaan Xcode Command Line Tools |
+| Node 26 LTS (versi di `.nvmrc`) | Sesi 1 | `brew install node` atau nvm |
+| Docker Desktop | Sesi 1 | `brew install --cask docker` (minta password Mac) atau unduh dari docker.com; buka sekali, setujui izinnya, tunggu sampai "Engine running" |
+| Expo Go di HP Android | Sesi 8 | Play Store |
+| Android Studio | Sesi 11 (Rilis 2) | Unduh dari developer.android.com |
+| Xcode (opsional, untuk iOS) | Saat rilis | App Store |
+
+PostgreSQL, Redis, dan Mailpit tidak perlu dipasang, karena jalan di dalam Docker.
+
+## Cara menjalankan
+
+Dengan Claude Code, cukup buka folder ini dan bilang **"jalankan app"**.
+
+Pertama kali:
+
+```
+cp .env.example .env      # lalu isi nilainya
+npm install
+```
+
+Di `.env`, isi `POSTGRES_PASSWORD` (dan nilai yang sama di `DATABASE_URL`) serta `JWT_SECRET` (minimal 32 karakter) dengan teks acak, misalnya hasil `openssl rand -hex 24`. Database `todo_test` untuk test dibuat otomatis saat volume database pertama kali dibuat.
+
+Semua sekaligus (API menjalankan migrasi sendiri saat mulai):
+
+```
+docker compose up --build
+```
+
+| Bagian | Alamat |
+| --- | --- |
+| Web | http://localhost:3001 |
+| Cek API | http://localhost:3000/health |
+| Kotak email | http://localhost:8025 |
+
+Saat ngoding (tiap perintah `npm` di terminal sendiri):
+
+```
+docker compose up -d db redis mailpit
+cd apps/api && npx prisma migrate dev
+cd apps/api && npm run start:dev
+cd apps/api && npm run start:worker     # mulai sesi 2
+cd apps/web && npm run dev
+```
+
+Kalau API atau web dari Docker masih jalan, hentikan dulu supaya port 3000 dan 3001 kosong: `docker compose stop api web`.
+
+Test dan cek (sama seperti di GitHub Actions; butuh service `db` jalan):
+
+```
+npm run typecheck
+npm test
+npm run build
+```
+
+Test API memakai database `todo_test`, bukan database utama. Hapus semua data database: `docker compose down -v`.
+
+Mobile (HP dan Mac di WiFi yang sama; isi `EXPO_PUBLIC_API_URL` dengan IP Mac):
+
+```
+cd apps/mobile && npx expo start
+```
+
+## Dokumen
+
+- Dokumen: folder `docs/` (mulai dari `docs/prd.md`)
+- Gambar layar: `docs/mockup/`
+- Urutan mengerjakan: `docs/rencana-sesi.md`
+- Sudah sampai mana: `PROGRESS.md`
+
+Dokumen asli: https://claude.ai/artifact/9X2HXf4jPUovJJUjxCfuoz
