@@ -9,8 +9,9 @@ import { type ReactNode, type RefObject, useCallback, useEffect, useId, useRef, 
 import { useForm } from 'react-hook-form';
 import { Button } from '@/components/button';
 import { CheckIcon, PencilIcon, PlusIcon, SpinnerIcon, TrashIcon } from '@/components/icons';
-import { ConfirmDeleteDialog, TaskTitleForm, Toast, useToast } from '@/components/task-parts';
+import { ConfirmDeleteDialog, ReconnectingNotice, TaskTitleForm, Toast, useToast } from '@/components/task-parts';
 import { SessionExpiredError, type Task, api, errorKey, isTaskGone, sortTasks } from '@/lib/api';
+import { useRealtime } from '@/lib/realtime';
 
 type Status = 'loading' | 'ready' | 'error';
 
@@ -18,11 +19,13 @@ type Status = 'loading' | 'ready' | 'error';
  * Daftar tugas (docs/ui-ux.md). Di web, Tambah dan Ubah berupa form di halaman ini.
  * Centang dan hapus langsung mengubah daftar; kalau API gagal, tugas dikembalikan seperti semula
  * dan pesan singkat tampil di bawah layar. Tambah dan Ubah menunggu jawaban API.
+ * Perubahan dari perangkat lain datang lewat realtime: daftar diambil ulang diam-diam.
  */
 export function TasksScreen() {
   const t = useTranslations();
   const router = useRouter();
   const toast = useToast();
+  const showToast = toast.show;
   const [status, setStatus] = useState<Status>('loading');
   const [error, setError] = useState<string>();
   const [tasks, setTasks] = useState<Task[]>([]);
@@ -30,6 +33,13 @@ export function TasksScreen() {
   const [deleting, setDeleting] = useState<Task>();
   const [busy, setBusy] = useState<ReadonlySet<string>>(new Set());
   const addInput = useRef<HTMLInputElement>(null);
+  /** Tugas yang sedang dicentang atau dihapus di layar ini: versi lokalnya dipertahankan saat sinkron. */
+  const pending = useRef(new Set<string>());
+  const syncing = useRef({ running: false, again: false });
+  const latest = useRef({ tasks, editingId });
+  useEffect(() => {
+    latest.current = { tasks, editingId };
+  });
 
   const load = useCallback(async () => {
     setStatus('loading');
@@ -51,13 +61,59 @@ export function TasksScreen() {
     void load();
   }, [load]);
 
-  const setBusyFor = (id: string, on: boolean) =>
+  /**
+   * Ambil ulang daftar tanpa spinner (event realtime atau tersambung kembali). Event yang datang
+   * selama request berjalan digabung menjadi satu request lagi. Gagal: daftar yang ada dibiarkan.
+   */
+  const sync = useCallback(async () => {
+    const state = syncing.current;
+    if (state.running) {
+      state.again = true;
+      return;
+    }
+    state.running = true;
+    try {
+      do {
+        state.again = false;
+        const server = await api.listTasks();
+        const { tasks: current, editingId: editing } = latest.current;
+        const local = new Map(current.map((x) => [x.id, x]));
+        const next = server.flatMap((x) => (pending.current.has(x.id) ? (local.get(x.id) ?? []) : [x]));
+        setTasks(sortTasks(next));
+        setStatus('ready');
+        if (editing !== undefined && !next.some((x) => x.id === editing)) {
+          // Tugas yang sedang diubah dihapus di perangkat lain.
+          setEditingId(undefined);
+          showToast(t('tasks.deleted'));
+        }
+      } while (state.again);
+    } catch (err) {
+      if (err instanceof SessionExpiredError) router.replace('/login');
+    } finally {
+      state.running = false;
+    }
+  }, [router, t, showToast]);
+
+  const realtime = useRealtime({
+    onTaskEvent: () => void sync(),
+    onConnected: () => void sync(),
+    onSessionExpired: () => router.replace('/login'),
+  });
+
+  const setBusyFor = (id: string, on: boolean) => {
+    setPending(id, on);
     setBusy((current) => {
       const next = new Set(current);
       if (on) next.add(id);
       else next.delete(id);
       return next;
     });
+  };
+
+  const setPending = (id: string, on: boolean) => {
+    if (on) pending.current.add(id);
+    else pending.current.delete(id);
+  };
 
   const replace = (task: Task) => setTasks((current) => sortTasks(current.map((x) => (x.id === task.id ? task : x))));
   const remove = (id: string) => setTasks((current) => current.filter((x) => x.id !== id));
@@ -117,6 +173,7 @@ export function TasksScreen() {
     const task = deleting;
     if (!task) return;
     setDeleting(undefined);
+    setPending(task.id, true);
     remove(task.id);
     try {
       await api.deleteTask(task.id);
@@ -126,6 +183,8 @@ export function TasksScreen() {
       if (handleActionError(err, undefined, 'tasks.deleteFailed')) {
         setTasks((current) => (current.some((x) => x.id === task.id) ? current : sortTasks([...current, task])));
       }
+    } finally {
+      setPending(task.id, false);
     }
   }
 
@@ -170,8 +229,9 @@ export function TasksScreen() {
           <h1 className="text-3xl font-bold tracking-tight">{t('tasks.title')}</h1>
           {tasks.length > 0 && <p className="mt-1 text-muted">{t('tasks.remaining', { count: todo.length })}</p>}
         </div>
-        <SettingsMenu />
+        <SettingsMenu onLogout={realtime.disconnect} />
       </header>
+      {realtime.status === 'reconnecting' && <ReconnectingNotice />}
 
       <AddTaskForm inputRef={addInput} onAdd={add} />
 
@@ -341,7 +401,7 @@ function IconButton({ label, onClick, children }: { label: string; onClick: () =
 }
 
 /** Menu Pengaturan; di Rilis 1 isinya hanya Logout (R2 menambah Tema dan Bahasa). */
-function SettingsMenu() {
+function SettingsMenu({ onLogout }: { onLogout: () => void }) {
   const t = useTranslations('tasks');
   const router = useRouter();
   const [open, setOpen] = useState(false);
@@ -367,6 +427,8 @@ function SettingsMenu() {
 
   async function logout() {
     setLeaving(true);
+    // Koneksi realtime diputus dulu, supaya tidak mencoba refresh sesi yang sedang ditutup.
+    onLogout();
     try {
       await api.logout();
     } catch {

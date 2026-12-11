@@ -5,7 +5,7 @@ import { DEFAULT_LOCALE } from '@app-todo/shared';
  * jadi semua request memakai `credentials: 'include'` dan kode ini tidak pernah memegang token.
  */
 
-const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
+export const API_URL = (process.env.NEXT_PUBLIC_API_URL ?? 'http://localhost:3000').replace(/\/+$/, '');
 
 export interface User {
   id: string;
@@ -69,13 +69,18 @@ async function request<T>(path: string, init: { method: string; body?: unknown }
   return data as T;
 }
 
-// Beberapa request yang mendapat 401 bersamaan cukup memakai satu refresh.
-let refreshing: Promise<boolean> | undefined;
+/** Hasil refresh: `expired` kalau API menjawab 401 (harus login lagi), `error` untuk gangguan lain (jaringan, 429, 5xx). */
+export type RefreshResult = 'ok' | 'expired' | 'error';
 
-function refreshSession(): Promise<boolean> {
+// Beberapa request (dan koneksi realtime) yang mendapat 401 bersamaan cukup memakai satu refresh.
+let refreshing: Promise<RefreshResult> | undefined;
+
+export function refreshSession(): Promise<RefreshResult> {
   refreshing ??= request('/auth/refresh', { method: 'POST', body: {} })
-    .then(() => true)
-    .catch(() => false)
+    .then((): RefreshResult => 'ok')
+    .catch((error: unknown): RefreshResult =>
+      error instanceof ApiError && error.status === 401 ? 'expired' : 'error',
+    )
     .finally(() => {
       refreshing = undefined;
     });
@@ -92,7 +97,7 @@ async function authed<T>(path: string, init: { method: string; body?: unknown })
   } catch (error) {
     if (!(error instanceof ApiError) || error.status !== 401) throw error;
   }
-  if (!(await refreshSession())) throw new SessionExpiredError();
+  if ((await refreshSession()) !== 'ok') throw new SessionExpiredError();
   try {
     return await request<T>(path, init);
   } catch (error) {

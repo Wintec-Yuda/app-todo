@@ -3,11 +3,12 @@
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
 import { useTranslations } from 'next-intl';
-import { useCallback, useEffect, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { Button } from '@/components/button';
 import { ChevronLeftIcon, SpinnerIcon } from '@/components/icons';
-import { ConfirmDeleteDialog, StatusBadge, TaskTitleForm, Toast, useToast } from '@/components/task-parts';
+import { ConfirmDeleteDialog, ReconnectingNotice, StatusBadge, TaskTitleForm, Toast, useToast } from '@/components/task-parts';
 import { SessionExpiredError, type Task, api, errorKey, isTaskGone } from '@/lib/api';
+import { useRealtime } from '@/lib/realtime';
 
 /** Berapa lama pesan "Tugas sudah dihapus" tampil sebelum kembali ke daftar. */
 export const GONE_REDIRECT_MS = 1500;
@@ -18,7 +19,11 @@ type State =
   | { status: 'error'; message: string }
   | { status: 'gone' };
 
-/** Detail tugas: judul, status, Ubah, dan Hapus (docs/ui-ux.md). Dibuka dari judul di daftar. */
+/**
+ * Detail tugas: judul, status, Ubah, dan Hapus (docs/ui-ux.md). Dibuka dari judul di daftar.
+ * Realtime: tugas ini diubah di perangkat lain -> diambil ulang diam-diam (form Ubah yang terbuka
+ * tidak ditimpa); dihapus di perangkat lain -> "Tugas sudah dihapus" lalu kembali ke daftar.
+ */
 export function TaskDetailScreen({ id }: { id: string }) {
   const t = useTranslations();
   const router = useRouter();
@@ -27,6 +32,8 @@ export function TaskDetailScreen({ id }: { id: string }) {
   const [editing, setEditing] = useState(false);
   const [confirming, setConfirming] = useState(false);
   const [deleting, setDeleting] = useState(false);
+  /** Hapus dari layar ini sedang berjalan: event task:deleted miliknya sendiri diabaikan. */
+  const deletingRef = useRef(false);
 
   /** Sesi habis ke Login; tugas tidak ada lagi: pesan lalu kembali ke daftar. Selain itu `false`. */
   const handleCommon = useCallback(
@@ -57,6 +64,30 @@ export function TaskDetailScreen({ id }: { id: string }) {
     void load();
   }, [load]);
 
+  /** Ambil ulang tanpa spinner. Gagal karena jaringan: data yang tampil dibiarkan. */
+  const refetch = useCallback(async () => {
+    try {
+      const task = await api.getTask(id);
+      setState((current) => (current.status === 'gone' ? current : { status: 'ready', task }));
+    } catch (err) {
+      if (!deletingRef.current) handleCommon(err);
+    }
+  }, [id, handleCommon]);
+
+  const realtime = useRealtime({
+    onTaskEvent: (event, taskId) => {
+      if (taskId !== id || deletingRef.current) return;
+      if (event === 'task:deleted') {
+        setConfirming(false);
+        setState({ status: 'gone' });
+      } else {
+        void refetch();
+      }
+    },
+    onConnected: () => void refetch(),
+    onSessionExpired: () => router.replace('/login'),
+  });
+
   useEffect(() => {
     if (state.status !== 'gone') return;
     const timer = setTimeout(() => router.replace('/tasks'), GONE_REDIRECT_MS);
@@ -75,6 +106,7 @@ export function TaskDetailScreen({ id }: { id: string }) {
   async function remove() {
     setConfirming(false);
     setDeleting(true);
+    deletingRef.current = true;
     try {
       await api.deleteTask(id);
       router.replace('/tasks');
@@ -85,6 +117,7 @@ export function TaskDetailScreen({ id }: { id: string }) {
         return;
       }
       setDeleting(false);
+      deletingRef.current = false;
       if (!handleCommon(err)) toast.show(t('tasks.deleteFailed'));
     }
   }
@@ -161,6 +194,7 @@ export function TaskDetailScreen({ id }: { id: string }) {
   return (
     <main className="mx-auto w-full max-w-[640px] px-6 pt-12 pb-24">
       {back}
+      {realtime.status === 'reconnecting' && <ReconnectingNotice />}
       {content}
       {confirming && <ConfirmDeleteDialog onConfirm={() => void remove()} onCancel={() => setConfirming(false)} />}
       <Toast message={toast.message} />

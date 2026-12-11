@@ -2,6 +2,7 @@ import { HttpStatus, Injectable } from '@nestjs/common';
 import { ApiException } from '../common/api-exception.js';
 import type { Task } from '../generated/prisma/client.js';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { RealtimeGateway } from '../realtime/realtime.gateway.js';
 import type { CreateTaskDto, UpdateTaskDto } from './dto/task.dto.js';
 
 /** Bentuk satu tugas di response (docs/api.md). */
@@ -32,10 +33,16 @@ export function toTaskView(task: Task): TaskView {
   };
 }
 
-/** Setiap query disaring dengan userId dari token (docs/keamanan.md, "Akses data orang lain"). */
+/**
+ * Setiap query disaring dengan userId dari token (docs/keamanan.md, "Akses data orang lain").
+ * Setelah data tersimpan, perangkat lain milik user yang sama diberi kabar lewat realtime.
+ */
 @Injectable()
 export class TasksService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly realtime: RealtimeGateway,
+  ) {}
 
   async list(userId: string): Promise<TaskView[]> {
     const tasks = await this.prisma.task.findMany({
@@ -55,6 +62,7 @@ export class TasksService {
 
   async create(userId: string, dto: CreateTaskDto): Promise<TaskView> {
     const task = await this.prisma.task.create({ data: { userId, title: dto.title } });
+    this.realtime.notifyTask(userId, 'task:created', task.id);
     return toTaskView(task);
   }
 
@@ -66,6 +74,7 @@ export class TasksService {
       data: { title: dto.title, done: dto.done },
     });
     if (!task) throw taskNotFound();
+    this.realtime.notifyTask(userId, 'task:updated', task.id);
     return toTaskView(task);
   }
 
@@ -73,5 +82,6 @@ export class TasksService {
     if (!UUID_PATTERN.test(id)) throw taskNotFound();
     const { count } = await this.prisma.task.deleteMany({ where: { id, userId } });
     if (count === 0) throw taskNotFound();
+    this.realtime.notifyTask(userId, 'task:deleted', id);
   }
 }

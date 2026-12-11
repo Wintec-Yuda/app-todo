@@ -19,6 +19,10 @@ export interface AccessTokenPayload {
   sub: string;
 }
 
+export interface VerifiedAccessToken extends AccessTokenPayload {
+  exp: number;
+}
+
 /**
  * Access token: JWT HS256 berumur 15 menit, isinya hanya id user.
  * Refresh token: teks acak 256 bit; di database hanya hash SHA-256-nya.
@@ -37,12 +41,15 @@ export class TokenService {
     return this.issue(userId, crypto.randomUUID());
   }
 
-  async verifyAccessToken(token: string): Promise<AccessTokenPayload | null> {
+  /** Token sah: id user dan waktu habisnya (detik sejak epoch, dipakai realtime untuk memutus koneksi). */
+  async verifyAccessToken(token: string): Promise<VerifiedAccessToken | null> {
     try {
-      const payload = await this.jwt.verifyAsync<AccessTokenPayload>(token, {
+      const payload = await this.jwt.verifyAsync<AccessTokenPayload & { exp?: unknown }>(token, {
         algorithms: ['HS256'],
       });
-      return typeof payload.sub === 'string' ? { sub: payload.sub } : null;
+      return typeof payload.sub === 'string' && typeof payload.exp === 'number'
+        ? { sub: payload.sub, exp: payload.exp }
+        : null;
     } catch {
       return null;
     }

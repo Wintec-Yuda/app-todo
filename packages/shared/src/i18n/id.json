@@ -79,7 +79,8 @@
     "addFailed": "Tugas gagal ditambahkan. Coba lagi.",
     "saveFailed": "Perubahan gagal disimpan. Coba lagi.",
     "toggleFailed": "Status tugas gagal diubah. Coba lagi.",
-    "deleteFailed": "Tugas gagal dihapus. Coba lagi."
+    "deleteFailed": "Tugas gagal dihapus. Coba lagi.",
+    "reconnecting": "Menyambung lagi…"
   },
   "validation": {
     "emailRequired": "Email wajib diisi",

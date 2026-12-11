@@ -1,6 +1,6 @@
 # Progress
 
-Sesi berikutnya: **7**
+Sesi berikutnya: **8**
 
 ## Rilis 1
 
@@ -10,7 +10,7 @@ Sesi berikutnya: **7**
 - [x] 4. BE: CRUD tugas
 - [x] 5. Web: akun
 - [x] 6. Web: tugas
-- [ ] 7. Realtime di BE dan web
+- [x] 7. Realtime di BE dan web
 - [ ] 8. Mobile: akun
 - [ ] 9. Mobile: tugas dan realtime
 - [ ] 10. Rilis 1
@@ -93,6 +93,18 @@ Sesi 6 (2026-12-11):
 - Paket baru: `@playwright/test` 1.66 (tanpa install script). Browser diunduh dengan `npx playwright install chromium-headless-shell` ke `~/Library/Caches/ms-playwright`. `npm audit` bersih. `test-results/` dan `playwright-report/` di-ignore.
 - Dicek manual lewat Docker (web di-build ulang) dengan screenshot: kosong, daftar, ubah di baris, konfirmasi hapus, detail, dan lebar 390 px.
 
+Sesi 7 (2026-12-11):
+- API: `src/realtime/realtime.gateway.ts` (modul `RealtimeModule`, di server HTTP yang sama). `TasksService` memanggil `notifyTask(userId, event, taskId)` setelah create, update, dan delete berhasil. Rincian koneksi dan aturan client ditambahkan ke docs/realtime.md (bagian Rincian).
+- Token koneksi dibaca `readSocketToken()`: `auth.token` (mobile) atau cookie `access_token` hanya kalau `Origin` sama dengan `WEB_ORIGIN`. Ditolak: `connect_error` dengan pesan `UNAUTHORIZED`. Server memutus koneksi saat JWT habis (`verifyAccessToken` sekarang juga mengembalikan `exp`).
+- Sesi 9 (mobile): pakai `socket.io-client` dengan `transports: ['websocket']` dan `auth: { token }`; saat menyambung lagi sesudah refresh, perbarui `socket.auth` dengan token baru sebelum `connect()`. Logika web di `apps/web/src/lib/realtime.ts` (`connectRealtime`) bisa jadi contoh: tersambung -> ambil ulang, ditolak atau diputus server -> refresh lalu sambung, refresh 401 -> Login, gagal jaringan -> coba lagi setelah 5 detik.
+- Web: `useRealtime()` dipakai di `TasksScreen` dan `TaskDetailScreen` (masing-masing satu koneksi selama layar terbuka). Daftar diambil ulang diam-diam lewat `sync()` (event selama request digabung). Tugas yang sedang dicentang atau dihapus disimpan di `pending` dan memakai versi lokal. Tugas yang sedang diubah lalu dihapus di perangkat lain: form ditutup dengan pesan "Tugas sudah dihapus". Detail: `task:deleted` untuk tugas itu -> status `gone`; `task:updated` -> ambil ulang tanpa menimpa form Ubah. Logout memutus koneksi sebelum memanggil API.
+- "Menyambung lagi…" (`ReconnectingNotice`, kunci `tasks.reconnecting` id dan en) tampil saat koneksi putus atau gagal.
+- `refreshSession()` di `lib/api.ts` sekarang diekspor dan menjawab `'ok' | 'expired' | 'error'`; hanya 401 yang dianggap sesi habis.
+- Test: API `test/realtime.e2e-spec.ts` (11 test: tolak token, cookie dan origin, putus saat token habis, event hanya ke pemilik, data sudah tersimpan saat event, aksi gagal tanpa event). Web: `lib/realtime.test.ts` dan test realtime di kedua layar memakai `FakeSocket` (`src/test/socket.ts`, di-mock di `setup.ts` untuk semua test). Total API 142, web 102, shared 12. E2E Playwright ditambah langkah dua tab (tambah, centang, hapus saat detail terbuka) dan lulus.
+- Paket baru: `@nestjs/websockets` dan `@nestjs/platform-socket.io` 12.6, `socket.io` 4.8 (API), `socket.io-client` 4.8 (web, dan devDependency API untuk test). Tanpa install script. `engine.io-client` mengunci `ws` 8.21 yang punya celah; `overrides` menaikkan `ws` ke ^8.23.2 (`npm ls` menandainya "invalid", tetapi `npm ci` dan `npm audit` bersih). Hapus override kalau socket.io-client sudah memperbaikinya.
+- Dicek manual lewat Docker (api, worker, web di-build ulang) dengan dua tab: tambah, centang, hapus saat detail terbuka, dan API dimatikan lalu dinyalakan ("Menyambung lagi…" tampil, lalu daftar dimuat ulang).
+- Belum ada: koneksi di perangkat lain tidak diputus saat logout atau reset password; berhenti sendiri paling lama 15 menit kemudian (dicatat di docs/realtime.md).
+
 ## Usulan untuk template
 
 - README: masukkan repo GitHub (dan `gh` atau cara push) ke daftar alat sesi 1, karena syarat selesai sesi 1 adalah test lulus di Actions.
@@ -104,3 +116,5 @@ Sesi 6 (2026-12-11):
 - Rencana Sesi atau Testing: workspace yang memakai `packages/shared` harus mencantumkannya di dependencies; kalau tidak, build lokal lulus (symlink dari install penuh) tetapi build Docker dengan `npm ci -w` gagal.
 - Rencana Sesi: sesi akun web dan mobile butuh halaman tujuan sesudah masuk; sebutkan bahwa halaman daftar tugas dibuat sebagai kerangka (cek sesi dan Logout) dan isinya di sesi berikutnya.
 - Testing: E2E yang mendaftar akun lewat UI terkena batas register 5 per menit; sebutkan agar E2E memakai satu akun per kali jalan (atau batas dimatikan di lingkungan E2E).
+- Realtime: WebSocket tidak dibatasi CORS; kalau koneksi web memakai cookie, server harus mengecek header `Origin`. Sebutkan ini di tab Realtime atau Keamanan.
+- Testing: sebutkan cara mengetes realtime di komponen web (socket tiruan) dan di E2E (dua tab dalam satu context browser), supaya syarat "dua tab sinkron" bisa dites otomatis.

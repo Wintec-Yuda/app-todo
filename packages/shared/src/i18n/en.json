@@ -79,7 +79,8 @@
     "addFailed": "Could not add the task. Try again.",
     "saveFailed": "Could not save your changes. Try again.",
     "toggleFailed": "Could not update the task status. Try again.",
-    "deleteFailed": "Could not delete the task. Try again."
+    "deleteFailed": "Could not delete the task. Try again.",
+    "reconnecting": "Reconnecting…"
   },
   "validation": {
     "emailRequired": "Email is required",

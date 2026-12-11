@@ -24,7 +24,10 @@ async function codeFromMailpit(to: string): Promise<string> {
 const titles = (page: Page) => page.getByRole('main').getByRole('listitem').getByRole('link');
 
 // Satu test saja, karena register dibatasi 5 request per menit per alamat IP.
-test('daftar, tambah, selesai, ubah, detail, hapus, keluar, masuk lagi, dan tugas yang tidak ada', async ({ page }) => {
+test('daftar, tambah, selesai, ubah, detail, hapus, keluar, masuk lagi, dua tab sinkron, dan tugas yang tidak ada', async ({
+  page,
+  context,
+}) => {
   const email = `e2e-${Date.now()}@contoh.test`;
 
   // Daftar dan verifikasi: langsung masuk ke daftar tugas yang masih kosong.
@@ -95,6 +98,26 @@ test('daftar, tambah, selesai, ubah, detail, hapus, keluar, masuk lagi, dan tuga
   await page.getByRole('button', { name: 'Masuk' }).click();
   await expect(page).toHaveURL(/\/tasks$/);
   await expect(titles(page)).toHaveText(['Bayar tagihan listrik Desember']);
+
+  // Dua tab (realtime): perubahan di satu tab tampil di tab lain tanpa dimuat ulang.
+  const other = await context.newPage();
+  await other.goto('/tasks');
+  await expect(titles(other)).toHaveText(['Bayar tagihan listrik Desember']);
+  await input.fill('Dari tab pertama');
+  await add.click();
+  await expect(titles(other)).toHaveText(['Dari tab pertama', 'Bayar tagihan listrik Desember']);
+  await other.getByRole('checkbox', { name: 'Dari tab pertama' }).check();
+  await expect(page.getByRole('region', { name: 'Selesai' }).getByRole('link')).toHaveText(['Dari tab pertama']);
+
+  // Tab pertama membuka detail; tab kedua menghapus tugas itu.
+  await page.getByRole('link', { name: 'Dari tab pertama' }).click();
+  await expect(page.getByRole('heading', { name: 'Dari tab pertama' })).toBeVisible();
+  await other.getByRole('button', { name: 'Hapus Dari tab pertama' }).click();
+  await other.getByRole('alertdialog', { name: 'Hapus tugas ini?' }).getByRole('button', { name: 'Hapus' }).click();
+  await expect(page.getByRole('main').getByRole('alert')).toHaveText('Tugas sudah dihapus');
+  await expect(page).toHaveURL(/\/tasks$/);
+  await expect(titles(page)).toHaveText(['Bayar tagihan listrik Desember']);
+  await other.close();
 
   // Tugas yang tidak ada (atau milik user lain): pesan, lalu kembali ke daftar.
   await page.goto('/tasks/00000000-0000-4000-8000-000000000000');

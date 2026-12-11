@@ -13,4 +13,14 @@ Socket.IO hanya memberi kabar; data tetap diambil lewat REST.
 - Saat logout, client memutus koneksi.
 - Saat access token habis, server memutus koneksi; client refresh lalu menyambung lagi.
 
+## Rincian
+
+- Socket.IO di server HTTP yang sama dengan REST (alamat `/socket.io`), hanya transport WebSocket. Client tidak mengirim pesan; pesan lebih dari 1 KB ditolak.
+- Mobile mengirim access token di `auth.token`. Web memakai cookie `access_token`, yang hanya diterima kalau header `Origin` sama dengan `WEB_ORIGIN` (WebSocket tidak dibatasi CORS).
+- Koneksi yang ditolak menerima `connect_error` dengan pesan `UNAUTHORIZED`. Saat access token habis, server memutus koneksi dengan alasan `io server disconnect`. Untuk keduanya client refresh lalu menyambung lagi. Kalau refresh dijawab 401, user dibawa ke Login. Kalau server tidak bisa dihubungi, atau koneksi tetap ditolak sesudah refresh, client menunggu 5 detik sebelum mencoba lagi.
+- Event dikirim hanya kalau perubahan berhasil disimpan, ke semua koneksi milik user itu (termasuk perangkat yang membuat perubahan).
+- Client mengambil ulang daftar setiap kali tersambung, juga yang pertama, supaya perubahan sebelum tersambung tidak terlewat. Event yang datang selama daftar diambil digabung menjadi satu pengambilan lagi.
+- Tugas yang sedang dicentang atau dihapus di perangkat ini dan belum dijawab API memakai versi lokal saat daftar diambil ulang.
+- Logout hanya memutus koneksi di perangkat itu. Koneksi di perangkat lain (juga setelah reset password) tetap jalan sampai access token-nya habis, paling lama 15 menit, lalu refresh-nya ditolak.
+
 **Catatan untuk app lain:** susunan ini untuk satu server API. Kalau server API lebih dari satu, tambahkan Redis adapter untuk Socket.IO.

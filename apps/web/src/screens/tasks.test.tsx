@@ -1,6 +1,7 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { ApiError, SessionExpiredError, type Task, api } from '@/lib/api';
 import { renderScreen, router } from '@/test/render';
+import { lastSocket } from '@/test/socket';
 import { TasksScreen } from './tasks';
 
 function task(id: string, title: string, done = false, createdAt = '2026-12-11T05:00:00.000Z'): Task {
@@ -347,5 +348,146 @@ describe('Daftar tugas: hapus', () => {
 
     expect(await screen.findByText('Belum ada tugas')).toBeInTheDocument();
     expect(screen.queryByRole('alert')).not.toBeInTheDocument();
+  });
+});
+
+describe('Daftar tugas: realtime', () => {
+  /** Server mengirim kabar; layar mengambil ulang daftar. */
+  const serverEmit = (event: string, taskId: string) => act(() => lastSocket().serverEmit(event, { taskId }));
+
+  it('event dari perangkat lain: daftar diambil ulang tanpa spinner', async () => {
+    const list = vi.spyOn(api, 'listTasks').mockResolvedValueOnce([prd]).mockResolvedValue([listrik, prd]);
+    renderScreen(<TasksScreen />);
+    await screen.findByRole('link', { name: 'Belajar PRD' });
+
+    await serverEmit('task:created', 'a');
+    expect(await screen.findByRole('link', { name: 'Bayar tagihan listrik' })).toBeInTheDocument();
+    expect(titles()).toEqual(['Bayar tagihan listrik', 'Belajar PRD']);
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it('tersambung (juga yang pertama): daftar diambil ulang supaya tidak ada yang terlewat', async () => {
+    const list = vi.spyOn(api, 'listTasks').mockResolvedValueOnce([prd]).mockResolvedValue([prd, sabun]);
+    renderScreen(<TasksScreen />);
+    await screen.findByRole('link', { name: 'Belajar PRD' });
+
+    act(() => lastSocket().serverConnect());
+    expect(await screen.findByRole('link', { name: 'Beli sabun' })).toBeInTheDocument();
+    expect(list).toHaveBeenCalledTimes(2);
+  });
+
+  it('banyak event selama daftar diambil: digabung menjadi satu pengambilan lagi', async () => {
+    const pendingList = deferred<Task[]>();
+    const list = vi
+      .spyOn(api, 'listTasks')
+      .mockResolvedValueOnce([prd])
+      .mockReturnValueOnce(pendingList.promise)
+      .mockResolvedValue([listrik, prd]);
+    renderScreen(<TasksScreen />);
+    await screen.findByRole('link', { name: 'Belajar PRD' });
+
+    await serverEmit('task:created', 'a');
+    await serverEmit('task:updated', 'a');
+    await serverEmit('task:updated', 'b');
+    expect(list).toHaveBeenCalledTimes(2);
+
+    await act(async () => pendingList.resolve([prd]));
+    expect(await screen.findByRole('link', { name: 'Bayar tagihan listrik' })).toBeInTheDocument();
+    expect(list).toHaveBeenCalledTimes(3);
+  });
+
+  it('koneksi putus: "Menyambung lagi…" tampil, hilang setelah tersambung', async () => {
+    vi.spyOn(api, 'listTasks').mockResolvedValue([prd]);
+    renderScreen(<TasksScreen />);
+    await screen.findByRole('link', { name: 'Belajar PRD' });
+    act(() => lastSocket().serverConnect());
+    expect(screen.queryByText('Menyambung lagi…')).not.toBeInTheDocument();
+
+    act(() => lastSocket().networkDrop());
+    expect(screen.getByRole('status')).toHaveTextContent('Menyambung lagi…');
+
+    act(() => lastSocket().serverConnect());
+    expect(screen.queryByText('Menyambung lagi…')).not.toBeInTheDocument();
+  });
+
+  it('centang yang belum dijawab API tidak ditimpa oleh daftar dari server', async () => {
+    const update = deferred<Task>();
+    vi.spyOn(api, 'listTasks').mockResolvedValue([prd]);
+    vi.spyOn(api, 'updateTask').mockReturnValue(update.promise);
+    const { user } = renderScreen(<TasksScreen />);
+
+    await user.click(await screen.findByRole('checkbox', { name: 'Belajar PRD' }));
+    await serverEmit('task:updated', 'b');
+    await act(async () => {});
+    expect(screen.getByRole('checkbox', { name: 'Belajar PRD' })).toBeChecked();
+
+    await act(async () => update.resolve({ ...prd, done: true }));
+    expect(screen.getByRole('checkbox', { name: 'Belajar PRD' })).toBeChecked();
+  });
+
+  it('tugas yang sedang diubah berganti di perangkat lain: ketikan user tidak ditimpa', async () => {
+    vi.spyOn(api, 'listTasks').mockResolvedValueOnce([prd]).mockResolvedValue([{ ...prd, title: 'Judul dari HP' }]);
+    const update = vi.spyOn(api, 'updateTask').mockResolvedValue({ ...prd, title: 'Judul dari web' });
+    const { user } = renderScreen(<TasksScreen />);
+
+    await user.click(await screen.findByRole('button', { name: 'Ubah Belajar PRD' }));
+    const input = screen.getByRole('textbox', { name: 'Judul' });
+    await user.clear(input);
+    await user.type(input, 'Judul dari web');
+
+    await serverEmit('task:updated', 'b');
+    await act(async () => {});
+    expect(screen.getByRole('textbox', { name: 'Judul' })).toHaveValue('Judul dari web');
+
+    await user.click(screen.getByRole('button', { name: 'Simpan' }));
+    expect(update).toHaveBeenCalledWith('b', { title: 'Judul dari web' });
+    expect(await screen.findByRole('link', { name: 'Judul dari web' })).toBeInTheDocument();
+  });
+
+  it('tugas yang sedang diubah dihapus di perangkat lain: form ditutup dengan pesan', async () => {
+    vi.spyOn(api, 'listTasks').mockResolvedValueOnce([listrik, prd]).mockResolvedValue([listrik]);
+    const { user } = renderScreen(<TasksScreen />);
+
+    await user.click(await screen.findByRole('button', { name: 'Ubah Belajar PRD' }));
+    await serverEmit('task:deleted', 'b');
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Tugas sudah dihapus');
+    expect(screen.queryByRole('textbox', { name: 'Judul' })).not.toBeInTheDocument();
+    expect(titles()).toEqual(['Bayar tagihan listrik']);
+  });
+
+  it('Logout memutus koneksi realtime sebelum memanggil API', async () => {
+    vi.spyOn(api, 'listTasks').mockResolvedValue([]);
+    const socket = { closedAtLogout: false };
+    vi.spyOn(api, 'logout').mockImplementation(async () => {
+      socket.closedAtLogout = lastSocket().closed;
+    });
+    const { user } = renderScreen(<TasksScreen />);
+
+    await user.click(await screen.findByRole('button', { name: 'Pengaturan' }));
+    await user.click(screen.getByRole('menuitem', { name: 'Keluar' }));
+
+    expect(socket.closedAtLogout).toBe(true);
+    expect(router.replace).toHaveBeenCalledWith('/login');
+  });
+
+  it('sesi habis saat menyambung lagi: kembali ke Login', async () => {
+    vi.spyOn(api, 'listTasks').mockResolvedValue([prd]);
+    vi.spyOn(globalThis, 'fetch').mockResolvedValue(
+      new Response(JSON.stringify({ statusCode: 401, code: 'UNAUTHORIZED' }), { status: 401 }),
+    );
+    renderScreen(<TasksScreen />);
+    await screen.findByRole('link', { name: 'Belajar PRD' });
+
+    act(() => lastSocket().serverReject());
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith('/login'));
+  });
+
+  it('layar ditutup: koneksi diputus', async () => {
+    vi.spyOn(api, 'listTasks').mockResolvedValue([]);
+    const { unmount } = renderScreen(<TasksScreen />);
+    await screen.findByRole('heading', { name: 'Tugas saya' });
+    unmount();
+    expect(lastSocket().closed).toBe(true);
   });
 });

@@ -180,3 +180,13 @@ export function Toast({ message }: { message?: string }) {
     </div>
   );
 }
+
+/** Koneksi realtime putus (docs/ui-ux.md): tulisan kecil; setelah tersambung, data dimuat ulang. */
+export function ReconnectingNotice() {
+  const t = useTranslations('tasks');
+  return (
+    <p role="status" className="mt-2 text-sm text-muted">
+      {t('reconnecting')}
+    </p>
+  );
+}

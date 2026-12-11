@@ -1,6 +1,7 @@
-import { screen, within } from '@testing-library/react';
+import { act, screen, within } from '@testing-library/react';
 import { ApiError, SessionExpiredError, type Task, api } from '@/lib/api';
 import { renderScreen, router } from '@/test/render';
+import { lastSocket } from '@/test/socket';
 import { GONE_REDIRECT_MS, TaskDetailScreen } from './task-detail';
 
 const prd: Task = {
@@ -105,5 +106,75 @@ describe('Detail tugas', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('Tugas gagal dihapus');
     expect(screen.getByRole('heading', { name: 'Belajar PRD' })).toBeInTheDocument();
     expect(router.replace).not.toHaveBeenCalled();
+  });
+});
+
+describe('Detail tugas: realtime', () => {
+  const serverEmit = (event: string, taskId: string) => act(() => lastSocket().serverEmit(event, { taskId }));
+
+  it('tugas ini diubah di perangkat lain: diambil ulang dan tampil', async () => {
+    const get = vi.spyOn(api, 'getTask').mockResolvedValueOnce(prd).mockResolvedValue({ ...prd, done: true });
+    renderScreen(<TaskDetailScreen id="b" />);
+    await screen.findByRole('heading', { name: 'Belajar PRD' });
+
+    await serverEmit('task:updated', 'b');
+    expect(await screen.findByText('Selesai')).toBeInTheDocument();
+    expect(get).toHaveBeenCalledTimes(2);
+  });
+
+  it('event untuk tugas lain diabaikan', async () => {
+    const get = vi.spyOn(api, 'getTask').mockResolvedValue(prd);
+    renderScreen(<TaskDetailScreen id="b" />);
+    await screen.findByRole('heading', { name: 'Belajar PRD' });
+
+    await serverEmit('task:updated', 'a');
+    await serverEmit('task:deleted', 'a');
+    await serverEmit('task:created', 'c');
+    expect(get).toHaveBeenCalledTimes(1);
+    expect(screen.getByRole('heading', { name: 'Belajar PRD' })).toBeInTheDocument();
+  });
+
+  it('tugas ini dihapus di perangkat lain: "Tugas sudah dihapus", lalu kembali ke daftar', async () => {
+    vi.spyOn(api, 'getTask').mockResolvedValue(prd);
+    renderScreen(<TaskDetailScreen id="b" />);
+    await screen.findByRole('heading', { name: 'Belajar PRD' });
+
+    await serverEmit('task:deleted', 'b');
+    expect(screen.getByRole('alert')).toHaveTextContent('Tugas sudah dihapus');
+    await vi.waitFor(() => expect(router.replace).toHaveBeenCalledWith('/tasks'), { timeout: GONE_REDIRECT_MS + 1000 });
+  });
+
+  it('form Ubah terbuka saat tugas berganti di perangkat lain: ketikan user tidak ditimpa', async () => {
+    vi.spyOn(api, 'getTask').mockResolvedValueOnce(prd).mockResolvedValue({ ...prd, title: 'Judul dari HP' });
+    const update = vi.spyOn(api, 'updateTask').mockResolvedValue({ ...prd, title: 'Judul dari web' });
+    const { user } = renderScreen(<TaskDetailScreen id="b" />);
+
+    await user.click(await screen.findByRole('button', { name: 'Ubah' }));
+    const input = screen.getByRole('textbox', { name: 'Judul' });
+    await user.clear(input);
+    await user.type(input, 'Judul dari web');
+
+    await serverEmit('task:updated', 'b');
+    await act(async () => {});
+    expect(screen.getByRole('textbox', { name: 'Judul' })).toHaveValue('Judul dari web');
+
+    await user.click(screen.getByRole('button', { name: 'Simpan' }));
+    expect(update).toHaveBeenCalledWith('b', { title: 'Judul dari web' });
+    expect(await screen.findByRole('heading', { name: 'Judul dari web' })).toBeInTheDocument();
+  });
+
+  it('menghapus dari layar ini: event miliknya sendiri tidak menampilkan "Tugas sudah dihapus"', async () => {
+    vi.spyOn(api, 'getTask').mockResolvedValue(prd);
+    let finishDelete!: () => void;
+    vi.spyOn(api, 'deleteTask').mockReturnValue(new Promise<void>((resolve) => (finishDelete = resolve)));
+    const { user } = renderScreen(<TaskDetailScreen id="b" />);
+
+    await user.click(await screen.findByRole('button', { name: 'Hapus' }));
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: 'Hapus' }));
+    await serverEmit('task:deleted', 'b');
+    expect(screen.queryByText('Tugas sudah dihapus')).not.toBeInTheDocument();
+
+    await act(async () => finishDelete());
+    expect(router.replace).toHaveBeenCalledWith('/tasks');
   });
 });
